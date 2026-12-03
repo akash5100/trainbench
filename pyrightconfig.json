@@ -1,6 +1,6 @@
 {
   "typeCheckingMode": "basic",
-  "pythonVersion": "3.11",
+  "pythonVersion": "3.12",
   "reportUnknownVariableType": false,
   "reportUnknownArgumentType": false,
   "reportUnknownParameterType": false,
@@ -11,6 +11,7 @@
   "include": [
     "trainbench",
     "experiments",
+    "notebooks",
     "test"
   ],
   "exclude": [
