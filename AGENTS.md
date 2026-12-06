@@ -149,7 +149,9 @@ trainbench/
 │   │   ├── torch/            # PyTorch backbones & heads (GPU)
 │   │   └── jax/              # Flax NNX / JAX models (TPU)
 │   ├── utils/
-│   │   ├── torch/            # Runtime, AMP, seeding, and DDP utilities
+│   │   ├── bucket.py         # Unified local & hf://buckets/... URI sync / async upload
+│   │   ├── logger.py         # Non-blocking async WandB logging (init_wandb, log_async, finish_wandb)
+│   │   ├── torch/            # Runtime, AMP, seeding, grad clipping, and DDP utilities
 │   │   └── jax/              # Pure sharding, precision, and seed helpers
 │   ├── optim/
 │   │   ├── torch/            # PyTorch optimizers & schedules
@@ -171,4 +173,5 @@ trainbench/
 - **Experiment CLI**: Training scripts accept hyperparameters via `argparse` CLI flags (logged by W&B and the remote runner).
 - **Run Records**: Verified milestone runs store plain-text stdout logs under `experiments/<name>/records/`.
 - **Dual-Stack Isolation**: PyTorch (`torch/`) and JAX/Flax (`jax/`) modules never import each other, enforced by `lazy.py` and optional `pyproject.toml` extras.
+- **Reuse Existing `trainbench.utils` Primitives**: Always inspect and reuse `trainbench/utils/` (`bucket.py`, `logger.py`, `torch/{amp,device,distributed,gradient,seed}.py`) before writing any inline device, AMP, seeding, grad-clipping, W&B, or bucket helper.
 - **Incremental Scaffolding**: Create submodules only when an implementation requires them.
