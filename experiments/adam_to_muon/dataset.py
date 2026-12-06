@@ -87,7 +87,7 @@ def _write_shard(path: Path, tokens: np.ndarray) -> None:
   tmp_path.replace(path)
 
 
-def get_tokenizer(model_id: str = MODEL_ID) -> tuple[Any, int]:  # allow: shared tokenizer helper for evals TODO remove this "Allow" later.
+def get_tokenizer(model_id: str = MODEL_ID) -> tuple[Any, int]:
   """Loads the tokenizer and returns (tokenizer, eos_token_id)."""
   tokenizer = AutoTokenizer.from_pretrained(model_id)
   if tokenizer.vocab_size >= 65_536:

@@ -19,7 +19,7 @@ def build_pythia(
   model_id: str = MODEL_ID,
   pretrained: bool = True,
   config: GPTNeoXConfig | None = None,
-  dtype: torch.dtype | None = None,
+  dtype: torch.dtype | None = torch.float32,
 ) -> GPTNeoXForCausalLM:
   """Builds a GPTNeoXForCausalLM from pretrained weights, a custom config, or random init."""
   if config is not None:

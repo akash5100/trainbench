@@ -12,7 +12,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
-from trainbench.optim.torch import AdamW
+from trainbench.optim.torch import AdamW, Muon
 from trainbench.utils import (
   create_bucket_uploader,
   finish_wandb,
@@ -36,7 +36,8 @@ from trainbench.utils.torch import (
 )
 
 from .dataloader import DataLoader
-from .dataset import DEFAULT_TRAIN_TOKENS, DEFAULT_VAL_TOKENS, ensure_datasets
+from .dataset import DEFAULT_TRAIN_TOKENS, DEFAULT_VAL_TOKENS, ensure_datasets, get_tokenizer
+from .evals import evaluate_loss, run_benchmarks
 from .model import MODEL_ID, build_pythia
 
 
@@ -58,19 +59,26 @@ def parse_args() -> argparse.Namespace:
 
   # Model & optimizer
   parser.add_argument("--model-id", type=str, default=MODEL_ID)
-  parser.add_argument("--lr", type=float, default=6e-4, help="Peak LR for AdamW")
-  parser.add_argument("--eta-min", type=float, default=0.1, help="Min LR ratio to peak LR (0.1 -> 6e-5)")
+  parser.add_argument("--opt", type=str, default="adamw", choices=["adamw", "muon"])
+  parser.add_argument("--lr", type=float, default=6e-5, help="Peak LR for AdamW / aux 1D+embed params")
+  parser.add_argument("--muon-lr", type=float, default=1e-3, help="Peak LR for Muon 2D matrix params")
+  parser.add_argument("--eta-min", type=float, default=0.1, help="Min LR ratio to peak LR (0.1 -> 6e-6)")
   parser.add_argument("--weight-decay", type=float, default=0.0)  # 0.0 so decoupled WD does not shrink frozen W_0 subspace
   parser.add_argument("--clip-grad", type=float, default=1.0)
   parser.add_argument("--no-amp", action="store_true", help="Disable automatic mixed precision")
+  parser.add_argument("--compile", action="store_true", help="Enable torch.compile on the model")
 
   # Schedule
   parser.add_argument("--epochs", type=int, default=1, help="Number of epochs over train shard")
-  parser.add_argument("--warmup-steps", type=int, default=20, help="Linear warmup steps")  # matches arXiv:2611.03633
+  parser.add_argument("--warmup-steps", type=int, default=76, help="Linear warmup steps")  # 10% of 762 (~4.98M tok); ~4x beta2=0.95 time constant
   parser.add_argument("--schedule", type=str, default="cosine", choices=["cosine", "wsd"])
   parser.add_argument("--decay-fraction", type=float, default=0.1)
 
-  # Checkpointing & logging
+  # Eval, checkpointing & logging
+  parser.add_argument("--val-interval", type=int, default=50, help="Evaluate val loss every N steps")
+  parser.add_argument("--val-steps", type=int, default=20, help="Validation batches per eval")
+  parser.add_argument("--skip-step-0", action="store_true", help="Skip Step-0 val loss & benchmark evals (useful for sweeps)")
+  parser.add_argument("--bench-max-examples", type=int, default=0, help="Cap benchmark examples per task (0 = full split)")
   parser.add_argument("--save-dir", type=str, default="checkpoints/adam_to_muon", help="Local path or hf://buckets/... URI")
   parser.add_argument("--save-interval", type=int, default=200)
   parser.add_argument("--resume", type=str, default="", help="Checkpoint path, filename, or 'latest'")
@@ -107,12 +115,39 @@ def get_lr_scale(step: int, max_steps: int, warmup_steps: int, eta_min: float, s
   return 1.0 - ratio * (1.0 - eta_min)
 
 
+def build_optimizers(
+  model: torch.nn.Module,
+  opt_name: str,
+  lr: float,
+  muon_lr: float,
+  weight_decay: float,
+) -> list[tuple[torch.optim.Optimizer, float]]:
+  """Builds optimizer(s) paired with their peak learning rates."""
+  if opt_name == "adamw":
+    return [(AdamW(model.parameters(), lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), lr)]
+
+  muon_params: list[torch.nn.Parameter] = []
+  adamw_params: list[torch.nn.Parameter] = []
+  for name, param in model.named_parameters():
+    if not param.requires_grad:
+      continue
+    if param.ndim == 2 and "embed_in" not in name and "embed_out" not in name:
+      muon_params.append(param)
+    else:
+      adamw_params.append(param)
+
+  return [
+    (Muon(muon_params, lr=muon_lr, weight_decay=weight_decay), muon_lr),
+    (AdamW(adamw_params, lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), lr),
+  ]
+
+
 def save_checkpoint(
   save_dir: Path,
   save_uri: str,
   step: int,
   model: torch.nn.Module,
-  optimizer: torch.optim.Optimizer,
+  optimizers: list[tuple[torch.optim.Optimizer, float]],
   args: argparse.Namespace,
   uploader: ThreadPoolExecutor | None,
 ) -> None:
@@ -121,7 +156,9 @@ def save_checkpoint(
   save_dir.mkdir(parents=True, exist_ok=True)
   tmp_path = save_dir / f"ckpt_{step:06d}.pt.tmp"
   final_path = save_dir / f"ckpt_{step:06d}.pt"
-  torch.save({"step": step, "model": model.state_dict(), "optimizer": optimizer.state_dict(), "args": vars(args)}, tmp_path)
+  raw_model = model._orig_mod if hasattr(model, "_orig_mod") else model
+  opt_states = [opt.state_dict() for opt, _ in optimizers]
+  torch.save({"step": step, "model": raw_model.state_dict(), "optimizers": opt_states, "args": vars(args)}, tmp_path)
   tmp_path.replace(final_path)
   print_rank0(f"  saved checkpoint: {final_path}")
   # Queue non-blocking upload to the configured remote bucket URI.
@@ -132,7 +169,7 @@ def maybe_resume(
   resume_arg: str,
   save_dir: Path | None,
   model: torch.nn.Module,
-  optimizer: torch.optim.Optimizer,
+  optimizers: list[tuple[torch.optim.Optimizer, float]],
   reset: bool,
 ) -> int:
   """Restores model (and optimizer/step unless reset=True) from a checkpoint if found."""
@@ -162,7 +199,8 @@ def maybe_resume(
     print_rank0(f"Resumed weights from {ckpt_path} (reset step=0)")
     return 0
 
-  optimizer.load_state_dict(ckpt["optimizer"])
+  for (opt, _), state in zip(optimizers, ckpt["optimizers"], strict=True):
+    opt.load_state_dict(state)
   start_step = int(ckpt["step"])
   print_rank0(f"Resumed from {ckpt_path} at step {start_step}")
   return start_step
@@ -174,7 +212,9 @@ def maybe_resume(
 def train_one_epoch(
   model: torch.nn.Module,
   train_loader: DataLoader,
-  optimizer: torch.optim.Optimizer,
+  ft_val_loader: DataLoader,
+  pt_val_loader: DataLoader,
+  optimizers: list[tuple[torch.optim.Optimizer, float]],
   scaler: torch.amp.GradScaler,
   device: torch.device,
   amp_dtype: torch.dtype,
@@ -192,14 +232,26 @@ def train_one_epoch(
   model.train()
   ctx = torch.amp.autocast(device_type=device.type, dtype=amp_dtype) if use_amp else nullcontext()
 
+  def eval_and_log(cur_step: int) -> None:
+    ft_loss = evaluate_loss(model, ft_val_loader, args.val_steps, device, amp_dtype, use_amp)
+    pt_loss = evaluate_loss(model, pt_val_loader, args.val_steps, device, amp_dtype, use_amp)
+    ft_ppl, pt_ppl = math.exp(min(ft_loss, 20.0)), math.exp(min(pt_loss, 20.0))
+    print_rank0(f"step {cur_step:4d} | ft_loss {ft_loss:.4f} (ppl {ft_ppl:.2f}) | pt_loss {pt_loss:.4f} (ppl {pt_ppl:.2f})")
+    if args.wandb and is_main_process():
+      log_async({"val/ft_loss": ft_loss, "val/pt_loss": pt_loss, "val/ft_ppl": ft_ppl, "val/pt_ppl": pt_ppl}, step=cur_step)
+
   # Update learning rate for this step and clear previous gradients.
   for step in range(start_step, max_steps):
+    if (step == 0 and not args.skip_step_0) or (step > 0 and step % args.val_interval == 0):
+      eval_and_log(step)
+
     t0 = time.perf_counter()
     scale = get_lr_scale(step, max_steps, warmup_steps, args.eta_min, args.schedule, args.decay_fraction)
-    lr = args.lr * scale
-    for group in optimizer.param_groups:
-      group["lr"] = lr
-    optimizer.zero_grad(set_to_none=True)
+    for opt, peak_lr in optimizers:
+      lr = peak_lr * scale
+      for group in opt.param_groups:
+        group["lr"] = lr
+      opt.zero_grad(set_to_none=True)
 
     # Accumulate scaled cross-entropy gradients across micro-batches.
     loss_accum = 0.0
@@ -213,25 +265,45 @@ def train_one_epoch(
       loss_accum += float(loss.item())
 
     # Unscale gradients, clip norm, and step optimizer/scaler.
-    scaler.unscale_(optimizer)
+    for opt, _ in optimizers:
+      scaler.unscale_(opt)
     grad_norm = clip_gradients(model, args.clip_grad)
-    scaler.step(optimizer)
+    for opt, _ in optimizers:
+      scaler.step(opt)
     scaler.update()
 
     # Log throughput and loss metrics periodically to stdout and WandB.
     dt = time.perf_counter() - t0
     tok_per_sec = args.global_batch_size / max(dt, 1e-6)
     if step % 10 == 0 or step == max_steps - 1:
-      print_rank0(f"step {step:4d} | loss {loss_accum:.4f} | lr {lr:.2e} | gnorm {grad_norm:.2f} | {tok_per_sec:,.0f} tok/s")
+      train_ppl = math.exp(min(loss_accum, 20.0))
+      dt_ms = dt * 1000.0
+      lr_display = optimizers[0][1] * scale
+      print_rank0(
+        f"step {step:4d} | loss {loss_accum:.4f} | ppl {train_ppl:.2f} | lr {lr_display:.2e} "
+        f"| gnorm {grad_norm:.2f} | dt {dt_ms:.0f}ms | {tok_per_sec:,.0f} tok/s"
+      )
       if args.wandb and is_main_process():
-        log_async({"train/loss": loss_accum, "train/lr": lr, "train/grad_norm": grad_norm, "train/tok_s": tok_per_sec}, step=step)
+        log_async(
+          {
+            "train/loss": loss_accum,
+            "train/ppl": train_ppl,
+            "train/lr": lr_display,
+            "train/grad_norm": grad_norm,
+            "train/dt_ms": dt_ms,
+            "train/tok_s": tok_per_sec,
+          },
+          step=step,
+        )
 
     # Save periodic checkpoints during training and a final checkpoint at the end.
     if save_dir is not None and is_main_process() and args.save_interval > 0 and (step + 1) % args.save_interval == 0:
-      save_checkpoint(save_dir, save_uri, step + 1, model, optimizer, args, uploader)
+      save_checkpoint(save_dir, save_uri, step + 1, model, optimizers, args, uploader)
 
   if save_dir is not None and is_main_process():
-    save_checkpoint(save_dir, save_uri, max_steps, model, optimizer, args, uploader)
+    save_checkpoint(save_dir, save_uri, max_steps, model, optimizers, args, uploader)
+
+  eval_and_log(max_steps)
 
 
 # ━━━━━━━━ Main Entrypoint ━━━━━━━━
@@ -261,35 +333,49 @@ def main() -> None:
   if is_bucket_uri(args.data_dir) and not had_meta and is_main_process():
     sync_to_bucket(local_data_dir, args.data_dir)
 
-  # Build train dataloader and compute total/warmup step counts.
+  # Build train/val dataloaders and compute total/warmup step counts.
   train_loader = DataLoader(paths["target_train"], batch_size=args.batch_size, seq_len=args.seq_len, shuffle=True, seed=args.seed)
+  ft_val_loader = DataLoader(paths["target_val"], batch_size=args.batch_size, seq_len=args.seq_len, shuffle=False)
+  pt_val_loader = DataLoader(paths["retain_val"], batch_size=args.batch_size, seq_len=args.seq_len, shuffle=False)
   # 50M: 24,414 * 2048 // 65,536 = 762 steps/epoch
   epoch_steps = (train_loader.num_blocks * args.seq_len) // args.global_batch_size
   max_steps = max(1, epoch_steps) * args.epochs
 
   # Initialize WandB run on rank 0.
-  exp_name = args.experiment_name or f"adamw-lr{args.lr}"
+  exp_name = args.experiment_name or f"{args.opt}-lr{args.muon_lr if args.opt == 'muon' else args.lr}"
   rank = get_rank()
   init_wandb(project="adam_to_muon", name=exp_name, config=vars(args), enabled=args.wandb, rank=rank)
 
-  # Instantiate pretrained Pythia-160M model and AdamW optimizer.
+  # Instantiate pretrained Pythia-160M model and optimizer(s).
   model = build_pythia(model_id=args.model_id, pretrained=True)
   torch.nn.Module.to(model, device=device)
-  optimizer = AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=args.weight_decay)
+  if args.compile:
+    model = torch.compile(model)  # type: ignore[assignment]
+  optimizers = build_optimizers(model, args.opt, args.lr, args.muon_lr, args.weight_decay)
 
   # Configure checkpoint directory, async bucket uploader, and optional resume.
   save_uri = f"{args.save_dir.rstrip('/')}/{exp_name}" if args.save_dir else ""
   save_dir = resolve_local_dir(save_uri) if save_uri else None
   uploader = create_bucket_uploader(save_uri) if save_uri and is_main_process() else None
-  start_step = maybe_resume(args.resume, save_dir, model, optimizer, args.reset)
+  start_step = maybe_resume(args.resume, save_dir, model, optimizers, args.reset)
 
-  print_rank0(f"device={device} dtype={amp_dtype} steps={max_steps} start_step={start_step} grad_accum={grad_accum_steps}")
+  print_rank0(f"device={device} dtype={amp_dtype} opt={args.opt} steps={max_steps} start_step={start_step} grad_accum={grad_accum_steps}")
+
+  tokenizer, _ = get_tokenizer(args.model_id)
+  eval_model = model._orig_mod if hasattr(model, "_orig_mod") else model
+  if start_step == 0 and not args.skip_step_0:
+    step0_bench = run_benchmarks(eval_model, tokenizer, device, torch.float32, False, max_examples=args.bench_max_examples)
+    print_rank0("step    0 | " + " | ".join(f"{k.removeprefix('eval/')} {v:.4f}" for k, v in step0_bench.items()))
+    if args.wandb and is_main_process():
+      log_async(step0_bench, step=0)
 
   # Run the Stage 1 AdamW continual pretraining epoch.
   train_one_epoch(
     model=model,
     train_loader=train_loader,
-    optimizer=optimizer,
+    ft_val_loader=ft_val_loader,
+    pt_val_loader=pt_val_loader,
+    optimizers=optimizers,
     scaler=scaler,
     device=device,
     amp_dtype=amp_dtype,
@@ -303,6 +389,11 @@ def main() -> None:
     save_uri=save_uri,
     uploader=uploader,
   )
+
+  final_bench = run_benchmarks(eval_model, tokenizer, device, torch.float32, False, max_examples=args.bench_max_examples)
+  print_rank0(f"step {max_steps:4d} | " + " | ".join(f"{k.removeprefix('eval/')} {v:.4f}" for k, v in final_bench.items()))
+  if args.wandb and is_main_process():
+    log_async(final_bench, step=max_steps)
 
   # Flush pending bucket uploads and shut down telemetry loggers cleanly.
   if uploader is not None:

@@ -50,7 +50,7 @@ def configure_mixed_precision(use_mixed_precision: bool, device: torch.device | 
   print(f"Configuring AMP with dtype={dtype}.")
   return torch.amp.GradScaler(
     "cuda",
-    enabled=True,
+    enabled=(dtype == torch.float16),
     init_scale=2**14,
     growth_factor=2.0,
     backoff_factor=0.5,
