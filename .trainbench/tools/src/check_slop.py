@@ -22,7 +22,7 @@ from typing import Any
 # ━━━━━━━━ configuration & data models ━━━━━━━━
 
 SECTION_HEADER_RE = re.compile(r"^# ━━━━━━━━ .+ ━━━━━━━━$")
-SUPPRESSION_MARKER = "# slop-ok:"
+SUPPRESSION_MARKER = "# allow:"
 SOURCE_ROOTS = ("trainbench", "experiments")
 SKIP_DIRS = {".venv", "__pycache__", "tests", "evals", "build", "dist", ".trainbench", "node_modules"}
 ENTRY_DECORATORS = frozenset(
@@ -187,14 +187,14 @@ def get_all_files(repo_root: Path) -> list[Path]:
 
 def is_suppressed(lines: list[str], line_no: int) -> bool:
   """
-  Check whether a line carries an explicit `# slop-ok: <reason>` suppression.
+  Check whether a line carries an explicit `# allow: <reason>` suppression.
 
   Args:
     lines: File lines (0-indexed).
     line_no: 1-based line number of the candidate node.
 
   Returns:
-    True when the target line has a `# slop-ok:` annotation.
+    True when the target line has a `# allow:` annotation.
   """
   if line_no < 1 or line_no > len(lines):
     return False
@@ -311,7 +311,7 @@ def check_file(repo_root: Path, rel_path: Path) -> list[Finding]:
           rel_path,
           line_no,
           "speculative-fallback-or",
-          "Do not chain `.get(...) or ...` / `getattr(...) or ...` guesses; read canonical field directly (or `# slop-ok: <reason>`).",
+          "Do not chain `.get(...) or ...` / `getattr(...) or ...` guesses; read canonical field directly (or `# allow: <reason>`).",
         )
       )
 
@@ -514,7 +514,7 @@ def check_new_symbols(repo_root: Path, targets: list[Path], base_ref: str) -> li
             rel_path,
             line_no,
             "single-use-new-symbol",
-            f"New symbol `{name}` ({span} lines) has only 1 reference in this file; inline it or annotate `# slop-ok: <reason>`.",
+            f"New symbol `{name}` ({span} lines) has only 1 reference in this file; inline it or annotate `# allow: <reason>`.",
           )
         )
 

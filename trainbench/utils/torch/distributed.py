@@ -14,7 +14,7 @@ import torch.distributed as dist
 # ━━━━━━━━ Distributed Setup ━━━━━━━━
 
 
-def setup_for_distributed(is_master: bool) -> None:  # slop-ok: DDP process stdout filter
+def setup_for_distributed(is_master: bool) -> None:  # allow: DDP process stdout filter
   """Disables built-in print statements on non-master worker processes."""
   original_print = builtins.print
 
@@ -31,7 +31,7 @@ def is_dist_available_and_initialized() -> bool:
   return dist.is_available() and dist.is_initialized()
 
 
-def get_world_size() -> int:  # slop-ok: distributed rank helper
+def get_world_size() -> int:  # allow: distributed rank helper
   """Returns global world size across all distributed nodes."""
   if not is_dist_available_and_initialized():
     return 1
@@ -45,7 +45,7 @@ def get_rank() -> int:
   return dist.get_rank()
 
 
-def is_main_process() -> bool:  # slop-ok: distributed rank helper
+def is_main_process() -> bool:  # allow: distributed rank helper
   """Returns True if current process is rank 0."""
   return get_rank() == 0
 
