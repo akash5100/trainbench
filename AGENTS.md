@@ -117,7 +117,7 @@ Treat your context as the place for the user’s goal, decisions, and synthesis.
 
 ## Code Construction & Style Guidelines
 
-- **Formatting & Types**: Python 3.11+ native syntax (PEP 604 `X | Y`, built-in `list`, `dict`), 2-space indentation, 150-char line length, double quotes (`ruff.toml`, `mypy.ini`).
+- **Formatting & Types**: Python 3.11+ native syntax (PEP 604 `X | Y`, built-in `list`, `dict`), always use 2-space indentation (never 4-space, including `.py` and `.ipynb` cells), 150-char line length, double quotes (`ruff.toml`, `mypy.ini`).
 - **Semantic Section Headers**: Delimit logical blocks using exact section comments with 8 heavy bars:
   `# ━━━━━━━━ <section_name> ━━━━━━━━` (enforced by `check_slop.py`).
 - **Strict Contract Purity (Fail Fast)**: Read fields strictly from canonical schema locations. NEVER write speculative `.get()` or `getattr()` fallback chains (`obj.get("x") or obj.get("y")`).
