@@ -1,0 +1,987 @@
+Using device: cuda (1 GPU available)
+  GPU 0: NVIDIA A100-SXM4-40GB (39.5 GB, Compute Capability 8.0)
+TF32 matmul and cuDNN enabled (Compute Capability 8.0).
+Configuring AMP with dtype=torch.bfloat16.
+Sync plan: hf://buckets/akzsh/trainbench/adam_to_muon/data/stackmathqa -> .cache/buckets/akzsh/trainbench/adam_to_muon/data/stackmathqa
+  Uploads: 0
+  Downloads: 4
+  Deletes: 0
+  Skips: 0
+Syncing...
+Sync completed.
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: akash5100 (akash5100-trainbench) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.3
+wandb: Run data is saved locally in /root/trainbench/wandb/run-20261207_111108-js0yobch
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run adamw-stackmathqa-20m-1e-5
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/akash5100-trainbench/adam_to_muon
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/akash5100-trainbench/adam_to_muon/runs/js0yobch
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 1689.30it/s]
+Sync plan: hf://buckets/akzsh/trainbench/adam_to_muon/checkpoints/adamw-stackmathqa-20m-1e-5 -> .cache/buckets/akzsh/trainbench/adam_to_muon/checkpoints/adamw-stackmathqa-20m-1e-5
+  Uploads: 0
+  Downloads: 0
+  Deletes: 0
+  Skips: 0
+Nothing to sync.
+args={'data_dir': 'hf://buckets/akzsh/trainbench/adam_to_muon/data/stackmathqa', 'global_batch_size': 65536, 'batch_size': 16, 'seq_len': 1024, 'train_tokens': 20000000, 'val_tokens': 1000000, 'model_id': 'EleutherAI/pythia-160m', 'opt': 'adamw', 'lr': 1e-05, 'muon_lr': None, 'eta_min': 0.1, 'weight_decay': 0.0, 'clip_grad': 1.0, 'no_amp': False, 'compile': True, 'epochs': 1, 'warmup_steps': 20, 'schedule': 'cosine', 'decay_fraction': 0.1, 'val_interval': 50, 'val_steps': 20, 'skip_step_0': True, 'bench_max_examples': 0, 'save_dir': 'hf://buckets/akzsh/trainbench/adam_to_muon/checkpoints', 'save_interval': 0, 'resume': '', 'reset': False, 'seed': 42, 'wandb': True, 'experiment_name': 'adamw-stackmathqa-20m-1e-5'}
+device=cuda dtype=torch.bfloat16 opt=adamw steps=305 start_step=0 grad_accum=4
+
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]
+Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 1003.90it/s]
+/usr/local/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+step    0 | loss 2.6044 | ppl 13.52 | lr 5.00e-07 | gnorm 97.72 | dt 31311ms | 2,093 tok/s
+step   10 | loss 2.5768 | ppl 13.15 | lr 5.50e-06 | gnorm 88.96 | dt 532ms | 123,250 tok/s
+step   20 | loss 2.5253 | ppl 12.49 | lr 1.00e-05 | gnorm 94.99 | dt 537ms | 122,127 tok/s
+step   30 | loss 2.3393 | ppl 10.37 | lr 9.97e-06 | gnorm 61.47 | dt 533ms | 123,051 tok/s
+step   40 | loss 2.5383 | ppl 12.66 | lr 9.89e-06 | gnorm 62.20 | dt 533ms | 122,852 tok/s
+step   50 | ft_loss 2.7051 (ppl 14.96) | pt_loss 2.8786 (ppl 17.79)
+step   50 | loss 2.4369 | ppl 11.44 | lr 9.76e-06 | gnorm 50.41 | dt 537ms | 121,944 tok/s
+step   60 | loss 2.4219 | ppl 11.27 | lr 9.57e-06 | gnorm 46.49 | dt 534ms | 122,807 tok/s
+step   70 | loss 2.4789 | ppl 11.93 | lr 9.33e-06 | gnorm 53.17 | dt 535ms | 122,598 tok/s
+step   80 | loss 2.5302 | ppl 12.56 | lr 9.05e-06 | gnorm 45.87 | dt 540ms | 121,450 tok/s
+step   90 | loss 2.4937 | ppl 12.11 | lr 8.73e-06 | gnorm 47.29 | dt 537ms | 121,949 tok/s
+step  100 | ft_loss 2.6992 (ppl 14.87) | pt_loss 2.9270 (ppl 18.67)
+step  100 | loss 2.3563 | ppl 10.55 | lr 8.36e-06 | gnorm 59.51 | dt 541ms | 121,048 tok/s
+step  110 | loss 2.4146 | ppl 11.18 | lr 7.96e-06 | gnorm 59.73 | dt 537ms | 122,042 tok/s
+step  120 | loss 2.3775 | ppl 10.78 | lr 7.53e-06 | gnorm 52.19 | dt 538ms | 121,815 tok/s
+step  130 | loss 2.4274 | ppl 11.33 | lr 7.08e-06 | gnorm 47.75 | dt 540ms | 121,348 tok/s
+step  140 | loss 2.3910 | ppl 10.92 | lr 6.60e-06 | gnorm 45.47 | dt 539ms | 121,675 tok/s
+step  150 | ft_loss 2.7030 (ppl 14.92) | pt_loss 2.9484 (ppl 19.08)
+step  150 | loss 2.4243 | ppl 11.29 | lr 6.12e-06 | gnorm 45.70 | dt 543ms | 120,617 tok/s
+step  160 | loss 2.4441 | ppl 11.52 | lr 5.62e-06 | gnorm 42.05 | dt 539ms | 121,683 tok/s
+step  170 | loss 2.3393 | ppl 10.37 | lr 5.13e-06 | gnorm 40.74 | dt 539ms | 121,530 tok/s
+step  180 | loss 2.4149 | ppl 11.19 | lr 4.64e-06 | gnorm 35.04 | dt 539ms | 121,623 tok/s
+step  190 | loss 2.4135 | ppl 11.17 | lr 4.16e-06 | gnorm 36.24 | dt 537ms | 121,929 tok/s
+step  200 | ft_loss 2.6870 (ppl 14.69) | pt_loss 2.9509 (ppl 19.12)
+step  200 | loss 2.4091 | ppl 11.12 | lr 3.69e-06 | gnorm 38.66 | dt 541ms | 121,205 tok/s
+step  210 | loss 2.3873 | ppl 10.88 | lr 3.25e-06 | gnorm 36.39 | dt 538ms | 121,859 tok/s
+step  220 | loss 2.4300 | ppl 11.36 | lr 2.83e-06 | gnorm 37.98 | dt 541ms | 121,083 tok/s
+step  230 | loss 2.3159 | ppl 10.13 | lr 2.45e-06 | gnorm 37.18 | dt 541ms | 121,193 tok/s
+step  240 | loss 2.3257 | ppl 10.23 | lr 2.11e-06 | gnorm 38.79 | dt 543ms | 120,709 tok/s
+step  250 | ft_loss 2.6757 (ppl 14.52) | pt_loss 2.9572 (ppl 19.24)
+step  250 | loss 2.4429 | ppl 11.51 | lr 1.80e-06 | gnorm 38.35 | dt 546ms | 120,108 tok/s
+step  260 | loss 2.3660 | ppl 10.65 | lr 1.54e-06 | gnorm 40.75 | dt 546ms | 120,078 tok/s
+step  270 | loss 2.3940 | ppl 10.96 | lr 1.33e-06 | gnorm 43.58 | dt 542ms | 120,996 tok/s
+step  280 | loss 2.3028 | ppl 10.00 | lr 1.17e-06 | gnorm 37.29 | dt 540ms | 121,269 tok/s
+step  290 | loss 2.4229 | ppl 11.28 | lr 1.06e-06 | gnorm 32.78 | dt 540ms | 121,413 tok/s
+step  300 | ft_loss 2.6718 (ppl 14.47) | pt_loss 2.9558 (ppl 19.22)
+step  300 | loss 2.4595 | ppl 11.70 | lr 1.01e-06 | gnorm 42.85 | dt 542ms | 120,839 tok/s
+step  304 | loss 2.4202 | ppl 11.25 | lr 1.00e-06 | gnorm 37.24 | dt 540ms | 121,307 tok/s
+  saved checkpoint: .cache/buckets/akzsh/trainbench/adam_to_muon/checkpoints/adamw-stackmathqa-20m-1e-5/ckpt_000305.pt
+
+Processing Files (0 / 0)      : |          |  0.00B /  0.00B
+
+New Data Upload               : |          |  0.00B /  0.00B            [Astep  305 | ft_loss 2.6719 (ppl 14.47) | pt_loss 2.9561 (ppl 19.22)
+
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   0%|          |  578kB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   0%|          |  578kB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   0%|          |  578kB / 1.95GB, 56.6kB/s
+
+New Data Upload               :   0%|          |  578kB /  134MB, 56.6kB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   0%|          |  578kB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   0%|          | 1.21MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   0%|          | 1.21MB / 1.95GB,  116kB/s
+
+New Data Upload               :   1%|          | 1.21MB /  201MB,  116kB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   0%|          | 1.21MB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   0%|          | 2.36MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   0%|          | 2.36MB / 1.95GB,  226kB/s
+
+New Data Upload               :   1%|          | 2.36MB /  201MB,  226kB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   0%|          | 7.57MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   0%|          | 7.57MB / 1.95GB,  726kB/s
+
+New Data Upload               :   4%|▍         | 7.57MB /  201MB,  726kB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   1%|          | 11.6MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   1%|          | 11.6MB / 1.95GB, 1.11MB/s
+
+New Data Upload               :   6%|▌         | 11.6MB /  201MB, 1.11MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   1%|          | 11.6MB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   1%|          | 15.1MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   1%|          | 15.1MB / 1.95GB, 1.42MB/s
+
+New Data Upload               :   7%|▋         | 15.1MB /  201MB, 1.42MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   1%|          | 19.1MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   1%|          | 19.1MB / 1.95GB, 1.79MB/s
+
+New Data Upload               :  10%|▉         | 19.1MB /  201MB, 1.79MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   1%|▏         | 28.0MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   1%|▏         | 28.0MB / 1.95GB, 2.62MB/s
+
+New Data Upload               :  14%|█▍        | 28.0MB /  201MB, 2.62MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   2%|▏         | 37.1MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   2%|▏         | 37.1MB / 1.95GB, 3.46MB/s
+
+New Data Upload               :  18%|█▊        | 37.1MB /  201MB, 3.46MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   2%|▏         | 44.9MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   2%|▏         | 44.9MB / 1.95GB, 4.16MB/s
+
+New Data Upload               :  22%|██▏       | 44.9MB /  201MB, 4.16MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   3%|▎         | 54.5MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   3%|▎         | 54.5MB / 1.95GB, 5.02MB/s
+
+New Data Upload               :  27%|██▋       | 54.5MB /  201MB, 5.02MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   3%|▎         | 62.2MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   3%|▎         | 62.2MB / 1.95GB, 5.70MB/s
+
+New Data Upload               :  31%|███       | 62.2MB /  201MB, 5.70MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   4%|▎         | 70.7MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   4%|▎         | 70.7MB / 1.95GB, 6.44MB/s
+
+New Data Upload               :  35%|███▌      | 70.7MB /  201MB, 6.44MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   4%|▍         | 82.1MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   4%|▍         | 82.1MB / 1.95GB, 7.45MB/s
+
+New Data Upload               :  41%|████      | 82.1MB /  201MB, 7.45MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   5%|▍         | 94.1MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   5%|▍         | 94.1MB / 1.95GB, 8.51MB/s
+
+New Data Upload               :  47%|████▋     | 94.1MB /  201MB, 8.51MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   5%|▌         |  105MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   5%|▌         |  105MB / 1.95GB, 9.44MB/s
+
+New Data Upload               :  52%|█████▏    |  105MB /  201MB, 9.44MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   6%|▌         |  113MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   6%|▌         |  113MB / 1.95GB, 10.1MB/s
+
+New Data Upload               :  56%|█████▋    |  113MB /  201MB, 10.1MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   6%|▌         |  120MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   6%|▌         |  120MB / 1.95GB, 10.7MB/s
+
+New Data Upload               :  60%|█████▉    |  120MB /  201MB, 10.7MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   7%|▋         |  131MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   7%|▋         |  131MB / 1.95GB, 11.5MB/s
+
+New Data Upload               :  65%|██████▍   |  131MB /  201MB, 11.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   7%|▋         |  141MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   7%|▋         |  141MB / 1.95GB, 12.4MB/s
+
+New Data Upload               :  53%|█████▎    |  141MB /  268MB, 12.4MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   8%|▊         |  148MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   8%|▊         |  148MB / 1.95GB, 12.9MB/s
+
+New Data Upload               :  55%|█████▌    |  148MB /  268MB, 12.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   8%|▊         |  154MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   8%|▊         |  154MB / 1.95GB, 13.4MB/s
+
+New Data Upload               :  58%|█████▊    |  154MB /  268MB, 13.4MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   8%|▊         |  161MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   8%|▊         |  161MB / 1.95GB, 13.9MB/s
+
+New Data Upload               :  60%|██████    |  161MB /  268MB, 13.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   9%|▊         |  168MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   9%|▊         |  168MB / 1.95GB, 14.3MB/s
+
+New Data Upload               :  63%|██████▎   |  168MB /  268MB, 14.3MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   9%|▉         |  175MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   9%|▉         |  175MB / 1.95GB, 14.9MB/s
+
+New Data Upload               :  52%|█████▏    |  175MB /  335MB, 14.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:   9%|▉         |  181MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :   9%|▉         |  181MB / 1.95GB, 15.3MB/s
+
+New Data Upload               :  54%|█████▍    |  181MB /  335MB, 15.3MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  10%|▉         |  188MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  10%|▉         |  188MB / 1.95GB, 15.8MB/s
+
+New Data Upload               :  56%|█████▌    |  188MB /  335MB, 15.8MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  10%|▉         |  191MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  10%|▉         |  191MB / 1.95GB, 15.9MB/s
+
+New Data Upload               :  57%|█████▋    |  191MB /  335MB, 15.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  10%|█         |  200MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  10%|█         |  200MB / 1.95GB, 16.6MB/s
+
+New Data Upload               :  60%|█████▉    |  200MB /  335MB, 16.6MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  11%|█         |  214MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  11%|█         |  214MB / 1.95GB, 17.7MB/s
+
+New Data Upload               :  53%|█████▎    |  214MB /  402MB, 17.7MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  11%|█▏        |  220MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  11%|█▏        |  220MB / 1.95GB, 18.0MB/s
+
+New Data Upload               :  55%|█████▍    |  220MB /  402MB, 18.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  12%|█▏        |  234MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  12%|█▏        |  234MB / 1.95GB, 19.2MB/s
+
+New Data Upload               :  50%|████▉     |  234MB /  469MB, 19.2MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  12%|█▏        |  240MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  12%|█▏        |  240MB / 1.95GB, 19.5MB/s
+
+New Data Upload               :  51%|█████     |  240MB /  469MB, 19.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  13%|█▎        |  252MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  13%|█▎        |  252MB / 1.95GB, 20.4MB/s
+
+New Data Upload               :  54%|█████▎    |  252MB /  469MB, 20.4MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  14%|█▍        |  272MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  14%|█▍        |  272MB / 1.95GB, 22.0MB/s
+
+New Data Upload               :  51%|█████     |  272MB /  536MB, 22.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  15%|█▍        |  285MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  15%|█▍        |  285MB / 1.95GB, 23.0MB/s
+
+New Data Upload               :  53%|█████▎    |  285MB /  536MB, 23.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  15%|█▌        |  301MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  15%|█▌        |  301MB / 1.95GB, 24.2MB/s
+
+New Data Upload               :  50%|████▉     |  301MB /  603MB, 24.2MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  16%|█▋        |  319MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  16%|█▋        |  319MB / 1.95GB, 25.5MB/s
+
+New Data Upload               :  53%|█████▎    |  319MB /  603MB, 25.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  17%|█▋        |  338MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  17%|█▋        |  338MB / 1.95GB, 27.0MB/s
+
+New Data Upload               :  56%|█████▌    |  338MB /  603MB, 27.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  18%|█▊        |  352MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  18%|█▊        |  352MB / 1.95GB, 27.9MB/s
+
+New Data Upload               :  52%|█████▏    |  352MB /  670MB, 27.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  19%|█▉        |  367MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  19%|█▉        |  367MB / 1.95GB, 29.0MB/s
+
+New Data Upload               :  55%|█████▍    |  367MB /  670MB, 29.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  20%|██        |  391MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  20%|██        |  391MB / 1.95GB, 30.9MB/s
+
+New Data Upload               :  58%|█████▊    |  391MB /  670MB, 30.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  21%|██        |  413MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  21%|██        |  413MB / 1.95GB, 32.5MB/s
+
+New Data Upload               :  56%|█████▌    |  413MB /  738MB, 32.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  22%|██▏       |  434MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  22%|██▏       |  434MB / 1.95GB, 34.1MB/s
+
+New Data Upload               :  59%|█████▉    |  434MB /  738MB, 34.1MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  23%|██▎       |  453MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  23%|██▎       |  453MB / 1.95GB, 35.5MB/s
+
+New Data Upload               :  56%|█████▋    |  453MB /  805MB, 35.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  25%|██▍       |  480MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  25%|██▍       |  480MB / 1.95GB, 37.5MB/s
+
+New Data Upload               :  60%|█████▉    |  480MB /  805MB, 37.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  26%|██▌       |  503MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  26%|██▌       |  503MB / 1.95GB, 39.2MB/s
+
+New Data Upload               :  63%|██████▎   |  503MB /  805MB, 39.2MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  27%|██▋       |  528MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  27%|██▋       |  528MB / 1.95GB, 41.0MB/s
+
+New Data Upload               :  66%|██████▌   |  528MB /  805MB, 41.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  29%|██▊       |  557MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  29%|██▊       |  557MB / 1.95GB, 43.2MB/s
+
+New Data Upload               :  69%|██████▉   |  557MB /  805MB, 43.2MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  30%|███       |  585MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  30%|███       |  585MB / 1.95GB, 45.2MB/s
+
+New Data Upload               :  73%|███████▎  |  585MB /  805MB, 45.2MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  31%|███▏      |  613MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  31%|███▏      |  613MB / 1.95GB, 47.2MB/s
+
+New Data Upload               :  70%|███████   |  613MB /  872MB, 47.2MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  33%|███▎      |  644MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  33%|███▎      |  644MB / 1.95GB, 49.5MB/s
+
+New Data Upload               :  74%|███████▍  |  644MB /  872MB, 49.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  34%|███▍      |  667MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  34%|███▍      |  667MB / 1.95GB, 51.0MB/s
+
+New Data Upload               :  77%|███████▋  |  667MB /  872MB, 51.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  35%|███▌      |  691MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  35%|███▌      |  691MB / 1.95GB, 52.7MB/s
+
+New Data Upload               :  74%|███████▎  |  691MB /  939MB, 52.7MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  36%|███▋      |  708MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  36%|███▋      |  708MB / 1.95GB, 53.6MB/s
+
+New Data Upload               :  70%|███████   |  708MB / 1.01GB, 53.6MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  38%|███▊      |  741MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  38%|███▊      |  741MB / 1.95GB, 56.0MB/s
+
+New Data Upload               :  74%|███████▎  |  741MB / 1.01GB, 56.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  39%|███▉      |  766MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  39%|███▉      |  766MB / 1.95GB, 57.6MB/s
+
+New Data Upload               :  76%|███████▌  |  766MB / 1.01GB, 57.6MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  41%|████      |  798MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  41%|████      |  798MB / 1.95GB, 59.9MB/s
+
+New Data Upload               :  79%|███████▉  |  798MB / 1.01GB, 59.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  42%|████▏     |  824MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  42%|████▏     |  824MB / 1.95GB, 61.6MB/s
+
+New Data Upload               :  77%|███████▋  |  824MB / 1.07GB, 61.6MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  44%|████▍     |  855MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  44%|████▍     |  855MB / 1.95GB, 63.7MB/s
+
+New Data Upload               :  80%|███████▉  |  855MB / 1.07GB, 63.7MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  45%|████▌     |  878MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  45%|████▌     |  878MB / 1.95GB, 65.1MB/s
+
+New Data Upload               :  82%|████████▏ |  878MB / 1.07GB, 65.1MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  47%|████▋     |  909MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  47%|████▋     |  909MB / 1.95GB, 67.2MB/s
+
+New Data Upload               :  80%|███████▉  |  909MB / 1.14GB, 67.2MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  48%|████▊     |  934MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  48%|████▊     |  934MB / 1.95GB, 68.7MB/s
+
+New Data Upload               :  82%|████████▏ |  934MB / 1.14GB, 68.7MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  49%|████▉     |  957MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  49%|████▉     |  957MB / 1.95GB, 70.1MB/s
+
+New Data Upload               :  79%|███████▉  |  957MB / 1.21GB, 70.1MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  50%|█████     |  980MB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  50%|█████     |  980MB / 1.95GB, 71.4MB/s
+
+New Data Upload               :  81%|████████  |  980MB / 1.21GB, 71.4MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  52%|█████▏    | 1.01GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  52%|█████▏    | 1.01GB / 1.95GB, 73.0MB/s
+
+New Data Upload               :  79%|███████▉  | 1.01GB / 1.27GB, 73.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  53%|█████▎    | 1.03GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  53%|█████▎    | 1.03GB / 1.95GB, 74.1MB/s
+
+New Data Upload               :  77%|███████▋  | 1.03GB / 1.34GB, 74.1MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  54%|█████▍    | 1.06GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  54%|█████▍    | 1.06GB / 1.95GB, 75.9MB/s
+
+New Data Upload               :  79%|███████▉  | 1.06GB / 1.34GB, 75.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  55%|█████▌    | 1.07GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  55%|█████▌    | 1.07GB / 1.95GB, 76.6MB/s
+
+New Data Upload               :  80%|███████▉  | 1.07GB / 1.34GB, 76.6MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  56%|█████▌    | 1.09GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  56%|█████▌    | 1.09GB / 1.95GB, 77.5MB/s
+
+New Data Upload               :  77%|███████▋  | 1.09GB / 1.41GB, 77.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  57%|█████▋    | 1.11GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  57%|█████▋    | 1.11GB / 1.95GB, 78.7MB/s
+
+New Data Upload               :  79%|███████▉  | 1.11GB / 1.41GB, 78.7MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  58%|█████▊    | 1.14GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  58%|█████▊    | 1.14GB / 1.95GB, 79.9MB/s
+
+New Data Upload               :  77%|███████▋  | 1.14GB / 1.48GB, 79.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  60%|█████▉    | 1.16GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  60%|█████▉    | 1.16GB / 1.95GB, 81.5MB/s
+
+New Data Upload               :  79%|███████▉  | 1.16GB / 1.48GB, 81.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  61%|██████    | 1.19GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  61%|██████    | 1.19GB / 1.95GB, 83.0MB/s
+
+New Data Upload               :  77%|███████▋  | 1.19GB / 1.54GB, 83.0MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  63%|██████▎   | 1.22GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  63%|██████▎   | 1.22GB / 1.95GB, 84.9MB/s
+
+New Data Upload               :  79%|███████▉  | 1.22GB / 1.54GB, 84.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  64%|██████▎   | 1.24GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  64%|██████▎   | 1.24GB / 1.95GB, 85.9MB/s
+
+New Data Upload               :  77%|███████▋  | 1.24GB / 1.61GB, 85.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  65%|██████▌   | 1.27GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  65%|██████▌   | 1.27GB / 1.95GB, 87.3MB/s
+
+New Data Upload               :  79%|███████▊  | 1.27GB / 1.61GB, 87.3MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  66%|██████▋   | 1.29GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  66%|██████▋   | 1.29GB / 1.95GB, 88.6MB/s
+
+New Data Upload               :  77%|███████▋  | 1.29GB / 1.68GB, 88.6MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  68%|██████▊   | 1.32GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  68%|██████▊   | 1.32GB / 1.95GB, 90.5MB/s
+
+New Data Upload               :  79%|███████▉  | 1.32GB / 1.68GB, 90.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  70%|██████▉   | 1.36GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  70%|██████▉   | 1.36GB / 1.95GB, 92.6MB/s
+
+New Data Upload               :  78%|███████▊  | 1.36GB / 1.74GB, 92.6MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  71%|███████   | 1.38GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  71%|███████   | 1.38GB / 1.95GB, 93.9MB/s
+
+New Data Upload               :  79%|███████▉  | 1.38GB / 1.74GB, 93.9MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  73%|███████▎  | 1.42GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  73%|███████▎  | 1.42GB / 1.95GB, 96.5MB/s
+
+New Data Upload               :  79%|███████▊  | 1.42GB / 1.81GB, 96.5MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  75%|███████▍  | 1.46GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  75%|███████▍  | 1.46GB / 1.95GB, 98.7MB/s
+
+New Data Upload               :  81%|████████  | 1.46GB / 1.81GB, 98.7MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  76%|███████▌  | 1.48GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  76%|███████▌  | 1.48GB / 1.95GB, 99.3MB/s
+
+New Data Upload               :  79%|███████▊  | 1.48GB / 1.88GB, 99.3MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  78%|███████▊  | 1.51GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  78%|███████▊  | 1.51GB / 1.95GB,  101MB/s
+
+New Data Upload               :  80%|████████  | 1.51GB / 1.88GB,  101MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  79%|███████▉  | 1.54GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  79%|███████▉  | 1.54GB / 1.95GB,  103MB/s
+
+New Data Upload               :  79%|███████▉  | 1.54GB / 1.94GB,  103MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  80%|████████  | 1.57GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  80%|████████  | 1.57GB / 1.95GB,  104MB/s
+
+New Data Upload               :  80%|████████  | 1.57GB / 1.95GB,  104MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  82%|████████▏ | 1.60GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  82%|████████▏ | 1.60GB / 1.95GB,  106MB/s
+
+New Data Upload               :  82%|████████▏ | 1.60GB / 1.95GB,  106MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  84%|████████▎ | 1.63GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  84%|████████▎ | 1.63GB / 1.95GB,  107MB/s
+
+New Data Upload               :  84%|████████▎ | 1.63GB / 1.95GB,  107MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  85%|████████▍ | 1.65GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  85%|████████▍ | 1.65GB / 1.95GB,  109MB/s
+
+New Data Upload               :  85%|████████▍ | 1.65GB / 1.95GB,  109MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  87%|████████▋ | 1.69GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  87%|████████▋ | 1.69GB / 1.95GB,  110MB/s
+
+New Data Upload               :  87%|████████▋ | 1.69GB / 1.95GB,  110MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  88%|████████▊ | 1.71GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  88%|████████▊ | 1.71GB / 1.95GB,  111MB/s
+
+New Data Upload               :  88%|████████▊ | 1.71GB / 1.95GB,  111MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  89%|████████▉ | 1.73GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  89%|████████▉ | 1.73GB / 1.95GB,  112MB/s
+
+New Data Upload               :  89%|████████▉ | 1.73GB / 1.95GB,  112MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  90%|█████████ | 1.75GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  90%|█████████ | 1.75GB / 1.95GB,  113MB/s
+
+New Data Upload               :  90%|█████████ | 1.75GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  91%|█████████ | 1.77GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  91%|█████████ | 1.77GB / 1.95GB,  113MB/s
+
+New Data Upload               :  91%|█████████ | 1.77GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  91%|█████████ | 1.78GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  91%|█████████ | 1.78GB / 1.95GB,  113MB/s
+
+New Data Upload               :  91%|█████████ | 1.78GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  92%|█████████▏| 1.79GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  92%|█████████▏| 1.79GB / 1.95GB,  113MB/s
+
+New Data Upload               :  92%|█████████▏| 1.79GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  93%|█████████▎| 1.81GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  93%|█████████▎| 1.81GB / 1.95GB,  113MB/s
+
+New Data Upload               :  93%|█████████▎| 1.81GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  93%|█████████▎| 1.81GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  93%|█████████▎| 1.81GB / 1.95GB,  113MB/s
+
+New Data Upload               :  93%|█████████▎| 1.81GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  94%|█████████▎| 1.82GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  94%|█████████▎| 1.82GB / 1.95GB,  113MB/s
+
+New Data Upload               :  94%|█████████▎| 1.82GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  94%|█████████▍| 1.84GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  94%|█████████▍| 1.84GB / 1.95GB,  113MB/s
+
+New Data Upload               :  94%|█████████▍| 1.84GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  95%|█████████▍| 1.84GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  95%|█████████▍| 1.84GB / 1.95GB,  113MB/s
+
+New Data Upload               :  95%|█████████▍| 1.84GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  95%|█████████▌| 1.85GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  95%|█████████▌| 1.85GB / 1.95GB,  113MB/s
+
+New Data Upload               :  95%|█████████▌| 1.85GB / 1.95GB,  113MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  95%|█████████▌| 1.86GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  95%|█████████▌| 1.86GB / 1.95GB,  112MB/s
+
+New Data Upload               :  95%|█████████▌| 1.86GB / 1.95GB,  112MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  96%|█████████▌| 1.86GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  96%|█████████▌| 1.86GB / 1.95GB,  112MB/s
+
+New Data Upload               :  96%|█████████▌| 1.86GB / 1.95GB,  112MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  96%|█████████▌| 1.87GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  96%|█████████▌| 1.87GB / 1.95GB,  111MB/s
+
+New Data Upload               :  96%|█████████▌| 1.87GB / 1.95GB,  111MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  96%|█████████▌| 1.87GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  96%|█████████▌| 1.87GB / 1.95GB,  111MB/s
+
+New Data Upload               :  96%|█████████▌| 1.87GB / 1.95GB,  111MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  96%|█████████▋| 1.88GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  96%|█████████▋| 1.88GB / 1.95GB,  110MB/s
+
+New Data Upload               :  96%|█████████▋| 1.88GB / 1.95GB,  110MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  97%|█████████▋| 1.89GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  97%|█████████▋| 1.89GB / 1.95GB,  110MB/s
+
+New Data Upload               :  97%|█████████▋| 1.89GB / 1.95GB,  110MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  97%|█████████▋| 1.89GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  97%|█████████▋| 1.89GB / 1.95GB,  109MB/s
+
+New Data Upload               :  97%|█████████▋| 1.89GB / 1.95GB,  109MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  97%|█████████▋| 1.90GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  97%|█████████▋| 1.90GB / 1.95GB,  109MB/s
+
+New Data Upload               :  97%|█████████▋| 1.90GB / 1.95GB,  109MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  98%|█████████▊| 1.90GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  98%|█████████▊| 1.90GB / 1.95GB,  108MB/s
+
+New Data Upload               :  98%|█████████▊| 1.90GB / 1.95GB,  108MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  98%|█████████▊| 1.91GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  98%|█████████▊| 1.91GB / 1.95GB,  108MB/s
+
+New Data Upload               :  98%|█████████▊| 1.91GB / 1.95GB,  108MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  98%|█████████▊| 1.91GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  98%|█████████▊| 1.91GB / 1.95GB,  108MB/s
+
+New Data Upload               :  98%|█████████▊| 1.91GB / 1.95GB,  108MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  99%|█████████▊| 1.92GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  99%|█████████▊| 1.92GB / 1.95GB,  107MB/s
+
+New Data Upload               :  99%|█████████▊| 1.92GB / 1.95GB,  107MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  99%|█████████▊| 1.92GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  99%|█████████▉| 1.92GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  99%|█████████▉| 1.92GB / 1.95GB,  106MB/s
+
+New Data Upload               :  99%|█████████▉| 1.92GB / 1.95GB,  106MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  99%|█████████▉| 1.93GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  99%|█████████▉| 1.93GB / 1.95GB,  105MB/s
+
+New Data Upload               :  99%|█████████▉| 1.93GB / 1.95GB,  105MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  99%|█████████▉| 1.93GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  99%|█████████▉| 1.93GB / 1.95GB,  105MB/s
+
+New Data Upload               :  99%|█████████▉| 1.93GB / 1.95GB,  105MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  99%|█████████▉| 1.93GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  99%|█████████▉| 1.93GB / 1.95GB,  104MB/s
+
+New Data Upload               :  99%|█████████▉| 1.93GB / 1.95GB,  104MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt:  99%|█████████▉| 1.94GB / 1.95GB            [A[A
+Processing Files (0 / 1)      :  99%|█████████▉| 1.94GB / 1.95GB,  103MB/s
+
+New Data Upload               :  99%|█████████▉| 1.94GB / 1.95GB,  103MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.94GB / 1.95GB            [A[A
+Processing Files (0 / 1)      : 100%|█████████▉| 1.94GB / 1.95GB,  103MB/s
+
+New Data Upload               : 100%|█████████▉| 1.94GB / 1.95GB,  103MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.94GB / 1.95GB            [A[A
+Processing Files (0 / 1)      : 100%|█████████▉| 1.94GB / 1.95GB,  102MB/s
+
+New Data Upload               : 100%|█████████▉| 1.94GB / 1.95GB,  102MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.94GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.94GB / 1.95GB            [A[A
+Processing Files (0 / 1)      : 100%|█████████▉| 1.94GB / 1.95GB,  101MB/s
+
+New Data Upload               : 100%|█████████▉| 1.94GB / 1.95GB,  101MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+Processing Files (0 / 1)      : 100%|█████████▉| 1.95GB / 1.95GB,  100MB/s
+
+New Data Upload               : 100%|█████████▉| 1.95GB / 1.95GB,  100MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+Processing Files (0 / 1)      : 100%|█████████▉| 1.95GB / 1.95GB, 98.6MB/s
+
+New Data Upload               : 100%|█████████▉| 1.95GB / 1.95GB, 98.6MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+Processing Files (0 / 1)      : 100%|█████████▉| 1.95GB / 1.95GB, 94.8MB/s
+
+New Data Upload               : 100%|█████████▉| 1.95GB / 1.95GB, 94.8MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|█████████▉| 1.95GB / 1.95GB            [A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+Processing Files (1 / 1)      : 100%|██████████| 1.95GB / 1.95GB, 91.1MB/s
+
+New Data Upload               : 100%|██████████| 1.95GB / 1.95GB, 91.1MB/s  [A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+
+
+
+Validating                    :           |   0%            [A[A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+
+
+
+Validating                    : ██████████| 100%            [A[A[A
+
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB            [A[A
+
+
+
+Validating                    : ██████████| 100%            [A[A[A
+Processing Files (1 / 1)      : 100%|██████████| 1.95GB / 1.95GB, 86.0MB/s
+
+New Data Upload               : 100%|██████████| 1.95GB / 1.95GB, 86.0MB/s
+
+Validating                    : ██████████| 100%
+
+  ...a-20m-1e-5/ckpt_000305.pt: 100%|██████████| 1.95GB / 1.95GB
+step  305 | lambada_acc 0.2798 | sciq_acc 0.7330 | sciq_acc_norm 0.6690 | piqa_acc 0.6202 | piqa_acc_norm 0.6289 | arc_easy_acc 0.4213 | arc_easy_acc_norm 0.3721
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb:
+wandb: Run history:
+wandb:      eval/arc_easy_acc ▁
+wandb: eval/arc_easy_acc_norm ▁
+wandb:       eval/lambada_acc ▁
+wandb:          eval/piqa_acc ▁
+wandb:     eval/piqa_acc_norm ▁
+wandb:          eval/sciq_acc ▁
+wandb:     eval/sciq_acc_norm ▁
+wandb:            train/dt_ms █▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:        train/grad_norm █▇█▄▄▃▂▃▂▃▄▄▃▃▂▂▂▂▁▁▂▁▂▁▂▂▂▂▁▁▂▁
+wandb:             train/loss █▇▆▂▆▄▄▅▆▅▂▄▃▄▃▄▄▂▄▄▃▃▄▁▂▄▂▃▁▄▅▄
+wandb:                     +7 ...
+wandb:
+wandb: Run summary:
+wandb:      eval/arc_easy_acc 0.4213
+wandb: eval/arc_easy_acc_norm 0.37205
+wandb:       eval/lambada_acc 0.27984
+wandb:          eval/piqa_acc 0.62024
+wandb:     eval/piqa_acc_norm 0.62894
+wandb:          eval/sciq_acc 0.733
+wandb:     eval/sciq_acc_norm 0.669
+wandb:            train/dt_ms 540.24869
+wandb:        train/grad_norm 37.23912
+wandb:             train/loss 2.42019
+wandb:                     +7 ...
+wandb:
+wandb: 🚀 View run adamw-stackmathqa-20m-1e-5 at: https://forge.coreweave.com/wandb/akash5100-trainbench/adam_to_muon/runs/js0yobch
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/akash5100-trainbench/adam_to_muon
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: ./wandb/run-20261207_111108-js0yobch/logs

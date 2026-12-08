@@ -16,11 +16,12 @@ from transformers import AutoTokenizer
 # ━━━━━━━━ Constants ━━━━━━━━
 
 MODEL_ID = "EleutherAI/pythia-160m"
-TARGET_DATASET_ID = "HuggingFaceTB/finemath"
-TARGET_SUBSET = "finemath-4plus"
+# StackMathQA 20M CPT target: https://arxiv.org/pdf/2611.03633 (Fig. 1 & Sec. C.2)
+TARGET_DATASET_ID = "math-ai/StackMathQA"
+TARGET_SUBSET = "stackmathqa1600k"
 RETAIN_DATASET_ID = "monology/pile-uncopyrighted"
 
-DEFAULT_TRAIN_TOKENS = 50_000_000  # 50M
+DEFAULT_TRAIN_TOKENS = 20_000_000  # 20M
 DEFAULT_VAL_TOKENS = 1_000_000  # 1M
 TOKENIZE_BATCH_SIZE = 256
 
@@ -61,7 +62,7 @@ def _iter_token_batches(
     text_batch.clear()
 
   for row in doc_stream:
-    text = row["text"]
+    text = f"Question:\n{row['Q']}\n\nAnswer:\n{row['A']}" if "Q" in row and "A" in row else str(row["text"])
     if not text:
       continue
     text_batch.append(text)
@@ -195,5 +196,7 @@ def main() -> None:
     print(f"  {name}: {path} ({path.stat().st_size / (1024 * 1024):.2f} MB)")
 
 
+# Repro: `python -m experiments.adam_to_muon.dataset --data-dir data/adam_to_muon/stackmathqa`
+# (or pass `hf://buckets/...` to `train.py --data-dir` to auto-generate and sync shards).
 if __name__ == "__main__":
   main()

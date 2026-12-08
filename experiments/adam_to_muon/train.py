@@ -38,7 +38,7 @@ from trainbench.utils.torch import (
 from .dataloader import DataLoader
 from .dataset import DEFAULT_TRAIN_TOKENS, DEFAULT_VAL_TOKENS, ensure_datasets, get_tokenizer
 from .evals import evaluate_loss, run_benchmarks
-from .model import MODEL_ID, build_pythia
+from .model import MODEL_ID, build_pythia, split_muon_params
 
 
 # ━━━━━━━━ CLI Configuration ━━━━━━━━
@@ -51,18 +51,20 @@ def parse_args() -> argparse.Namespace:
   # Data pipeline (defaults aligned with EleutherAI/pythia-160m.yml)
   # https://github.com/EleutherAI/pythia/blob/main/models/160M/pythia-160m.yml
   parser.add_argument("--data-dir", type=str, default="data/adam_to_muon", help="Local path or hf://buckets/... URI")
-  parser.add_argument("--global-batch-size", type=int, default=65_536, help="Global batch size in tokens")  # 2**16 = 32 * 2048 (arXiv:2611.03633)
-  parser.add_argument("--batch-size", type=int, default=4, help="Micro batch size")  # T4: grad_accum=8; A100 (B=16): grad_accum=2
-  parser.add_argument("--seq-len", type=int, default=2048, help="Sequence length")  # Pythia-160M context length (arXiv:2304.01373)
+  # 65,536 tok/step (305 steps @ 20M tok, seq_len=1024): https://arxiv.org/pdf/2611.03633 (Sec. C.2)
+  parser.add_argument("--global-batch-size", type=int, default=65_536, help="Global batch size in tokens")
+  parser.add_argument("--batch-size", type=int, default=16, help="Micro batch size")  # A100 (T=1024, B=16): grad_accum=4
+  parser.add_argument("--seq-len", type=int, default=1024, help="Sequence length")
   parser.add_argument("--train-tokens", type=int, default=DEFAULT_TRAIN_TOKENS)
   parser.add_argument("--val-tokens", type=int, default=DEFAULT_VAL_TOKENS)
 
   # Model & optimizer
   parser.add_argument("--model-id", type=str, default=MODEL_ID)
   parser.add_argument("--opt", type=str, default="adamw", choices=["adamw", "muon"])
-  parser.add_argument("--lr", type=float, default=6e-5, help="Peak LR for AdamW / aux 1D+embed params")
-  parser.add_argument("--muon-lr", type=float, default=1e-3, help="Peak LR for Muon 2D matrix params")
-  parser.add_argument("--eta-min", type=float, default=0.1, help="Min LR ratio to peak LR (0.1 -> 6e-6)")
+  # Unified LR under Moonlight 0.2*sqrt(max(m, n)) RMS scaling: https://arxiv.org/pdf/2605.10468 (Appendix B)
+  parser.add_argument("--lr", type=float, default=1e-5, help="Peak LR for AdamW / Muon + aux 1D+embed params")
+  parser.add_argument("--muon-lr", type=float, default=None, help="Optional override LR for Muon 2D params (defaults to --lr)")
+  parser.add_argument("--eta-min", type=float, default=0.1, help="Min LR ratio to peak LR (0.1 -> 1e-6)")
   parser.add_argument("--weight-decay", type=float, default=0.0)  # 0.0 so decoupled WD does not shrink frozen W_0 subspace
   parser.add_argument("--clip-grad", type=float, default=1.0)
   parser.add_argument("--no-amp", action="store_true", help="Disable automatic mixed precision")
@@ -70,7 +72,8 @@ def parse_args() -> argparse.Namespace:
 
   # Schedule
   parser.add_argument("--epochs", type=int, default=1, help="Number of epochs over train shard")
-  parser.add_argument("--warmup-steps", type=int, default=76, help="Linear warmup steps")  # 10% of 762 (~4.98M tok); ~4x beta2=0.95 time constant
+  # 20 warmup steps (~6.5% of 305 steps): https://arxiv.org/pdf/2611.03633 (Sec. C.2)
+  parser.add_argument("--warmup-steps", type=int, default=20, help="Linear warmup steps")
   parser.add_argument("--schedule", type=str, default="cosine", choices=["cosine", "wsd"])
   parser.add_argument("--decay-fraction", type=float, default=0.1)
 
@@ -80,7 +83,7 @@ def parse_args() -> argparse.Namespace:
   parser.add_argument("--skip-step-0", action="store_true", help="Skip Step-0 val loss & benchmark evals (useful for sweeps)")
   parser.add_argument("--bench-max-examples", type=int, default=0, help="Cap benchmark examples per task (0 = full split)")
   parser.add_argument("--save-dir", type=str, default="checkpoints/adam_to_muon", help="Local path or hf://buckets/... URI")
-  parser.add_argument("--save-interval", type=int, default=200)
+  parser.add_argument("--save-interval", type=int, default=0)
   parser.add_argument("--resume", type=str, default="", help="Checkpoint path, filename, or 'latest'")
   parser.add_argument("--reset", action="store_true", help="Reset step and optimizer state when resuming")
   parser.add_argument("--seed", type=int, default=42)
@@ -126,16 +129,7 @@ def build_optimizers(
   if opt_name == "adamw":
     return [(AdamW(model.parameters(), lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), lr)]
 
-  muon_params: list[torch.nn.Parameter] = []
-  adamw_params: list[torch.nn.Parameter] = []
-  for name, param in model.named_parameters():
-    if not param.requires_grad:
-      continue
-    if param.ndim == 2 and "embed_in" not in name and "embed_out" not in name:
-      muon_params.append(param)
-    else:
-      adamw_params.append(param)
-
+  muon_params, adamw_params = split_muon_params(model)
   return [
     (Muon(muon_params, lr=muon_lr, weight_decay=weight_decay), muon_lr),
     (AdamW(adamw_params, lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), lr),
@@ -342,7 +336,8 @@ def main() -> None:
   max_steps = max(1, epoch_steps) * args.epochs
 
   # Initialize WandB run on rank 0.
-  exp_name = args.experiment_name or f"{args.opt}-lr{args.muon_lr if args.opt == 'muon' else args.lr}"
+  effective_muon_lr = args.lr if args.muon_lr is None else args.muon_lr
+  exp_name = args.experiment_name or f"{args.opt}-lr{effective_muon_lr if args.opt == 'muon' else args.lr}"
   rank = get_rank()
   init_wandb(project="adam_to_muon", name=exp_name, config=vars(args), enabled=args.wandb, rank=rank)
 
@@ -351,14 +346,16 @@ def main() -> None:
   torch.nn.Module.to(model, device=device)
   if args.compile:
     model = torch.compile(model)  # type: ignore[assignment]
-  optimizers = build_optimizers(model, args.opt, args.lr, args.muon_lr, args.weight_decay)
+  optimizers = build_optimizers(model, args.opt, args.lr, effective_muon_lr, args.weight_decay)
 
   # Configure checkpoint directory, async bucket uploader, and optional resume.
-  save_uri = f"{args.save_dir.rstrip('/')}/{exp_name}" if args.save_dir else ""
+  save_base = args.save_dir.rstrip("/")
+  save_uri = save_base if save_base.endswith(f"/{exp_name}") else f"{save_base}/{exp_name}" if save_base else ""
   save_dir = resolve_local_dir(save_uri) if save_uri else None
   uploader = create_bucket_uploader(save_uri) if save_uri and is_main_process() else None
   start_step = maybe_resume(args.resume, save_dir, model, optimizers, args.reset)
 
+  print_rank0(f"args={vars(args)}")
   print_rank0(f"device={device} dtype={amp_dtype} opt={args.opt} steps={max_steps} start_step={start_step} grad_accum={grad_accum_steps}")
 
   tokenizer, _ = get_tokenizer(args.model_id)

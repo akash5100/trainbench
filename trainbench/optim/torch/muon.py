@@ -109,7 +109,8 @@ class Muon(torch.optim.Optimizer):
         m = g.lerp(buf, mu) if nesterov else buf
         o = newtonschulz5(m, steps=ns_steps)
 
-        scale = max(1.0, p.size(0) / p.size(1)) ** 0.5
+        # Moonlight 0.2*sqrt(max(m, n)) RMS matching: https://arxiv.org/pdf/2605.10468 (Appendix B)
+        scale = 0.2 * max(p.size(0), p.size(1)) ** 0.5
         if wd != 0.0:
           p.mul_(1.0 - lr * wd)
         p.add_(o, alpha=-lr * scale)
