@@ -36,7 +36,7 @@ from trainbench.utils.torch import (
 )
 
 from .dataloader import DataLoader
-from .dataset import DEFAULT_TRAIN_TOKENS, DEFAULT_VAL_TOKENS, ensure_datasets, get_tokenizer
+from .dataset import DATASET_PRESETS, DEFAULT_DATASET, DEFAULT_TRAIN_TOKENS, DEFAULT_VAL_TOKENS, ensure_datasets, get_tokenizer
 from .evals import evaluate_loss, run_benchmarks
 from .model import MODEL_ID, build_pythia, split_muon_params
 
@@ -51,6 +51,7 @@ def parse_args() -> argparse.Namespace:
   # Data pipeline (defaults aligned with EleutherAI/pythia-160m.yml)
   # https://github.com/EleutherAI/pythia/blob/main/models/160M/pythia-160m.yml
   parser.add_argument("--data-dir", type=str, default="data/adam_to_muon", help="Local path or hf://buckets/... URI")
+  parser.add_argument("--dataset", type=str, default=DEFAULT_DATASET, choices=list(DATASET_PRESETS))
   # 65,536 tok/step (305 steps @ 20M tok, seq_len=1024): https://arxiv.org/pdf/2611.03633 (Sec. C.2)
   parser.add_argument("--global-batch-size", type=int, default=65_536, help="Global batch size in tokens")
   parser.add_argument("--batch-size", type=int, default=16, help="Micro batch size")  # A100 (T=1024, B=16): grad_accum=4
@@ -61,9 +62,10 @@ def parse_args() -> argparse.Namespace:
   # Model & optimizer
   parser.add_argument("--model-id", type=str, default=MODEL_ID)
   parser.add_argument("--opt", type=str, default="adamw", choices=["adamw", "muon"])
-  # Unified LR under Moonlight 0.2*sqrt(max(m, n)) RMS scaling: https://arxiv.org/pdf/2605.10468 (Appendix B)
-  parser.add_argument("--lr", type=float, default=1e-5, help="Peak LR for AdamW / Muon + aux 1D+embed params")
-  parser.add_argument("--muon-lr", type=float, default=None, help="Optional override LR for Muon 2D params (defaults to --lr)")
+  # Aux AdamW defaults to 0.25 * muon_lr when --opt muon: https://arxiv.org/pdf/2611.03633 (Sec. C.2)
+  parser.add_argument("--lr", type=float, default=None, help="Peak LR for AdamW / aux 1D+embed (defaults to 1e-5 or 0.25*muon_lr)")
+  parser.add_argument("--muon-lr", type=float, default=None, help="Peak LR for Muon 2D params (defaults to --lr or 1e-5)")
+  parser.add_argument("--aux-lr", type=float, default=None, help="Optional separate LR for embed/head/1D params when --opt adamw")
   parser.add_argument("--eta-min", type=float, default=0.1, help="Min LR ratio to peak LR (0.1 -> 1e-6)")
   parser.add_argument("--weight-decay", type=float, default=0.0)  # 0.0 so decoupled WD does not shrink frozen W_0 subspace
   parser.add_argument("--clip-grad", type=float, default=1.0)
@@ -124,9 +126,16 @@ def build_optimizers(
   lr: float,
   muon_lr: float,
   weight_decay: float,
+  aux_lr: float | None = None,
 ) -> list[tuple[torch.optim.Optimizer, float]]:
   """Builds optimizer(s) paired with their peak learning rates."""
   if opt_name == "adamw":
+    if aux_lr is not None:
+      hidden_params, aux_params = split_muon_params(model)
+      return [
+        (AdamW(hidden_params, lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), lr),
+        (AdamW(aux_params, lr=aux_lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), aux_lr),
+      ]
     return [(AdamW(model.parameters(), lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), lr)]
 
   muon_params, adamw_params = split_muon_params(model)
@@ -323,7 +332,13 @@ def main() -> None:
   # Prepare local uint16 shards and sync newly built datasets to bucket if configured.
   local_data_dir = resolve_local_dir(args.data_dir)
   had_meta = (local_data_dir / "meta.json").exists()
-  paths = ensure_datasets(local_data_dir, train_tokens=args.train_tokens, val_tokens=args.val_tokens, model_id=args.model_id)
+  paths = ensure_datasets(
+    local_data_dir,
+    train_tokens=args.train_tokens,
+    val_tokens=args.val_tokens,
+    model_id=args.model_id,
+    dataset=args.dataset,
+  )
   if is_bucket_uri(args.data_dir) and not had_meta and is_main_process():
     sync_to_bucket(local_data_dir, args.data_dir)
 
@@ -335,9 +350,14 @@ def main() -> None:
   epoch_steps = (train_loader.num_blocks * args.seq_len) // args.global_batch_size
   max_steps = max(1, epoch_steps) * args.epochs
 
-  # Initialize WandB run on rank 0.
-  effective_muon_lr = args.lr if args.muon_lr is None else args.muon_lr
-  exp_name = args.experiment_name or f"{args.opt}-lr{effective_muon_lr if args.opt == 'muon' else args.lr}"
+  # Resolve AdamW/aux_lr and Muon LRs (aux_lr = 0.25 * muon_lr when --lr omitted: https://arxiv.org/pdf/2611.03633 Sec. C.2).
+  if args.opt == "adamw":
+    aux_lr = 1e-5 if args.lr is None else args.lr
+    effective_muon_lr = aux_lr
+  else:
+    effective_muon_lr = (1e-5 if args.lr is None else args.lr) if args.muon_lr is None else args.muon_lr
+    aux_lr = 0.25 * effective_muon_lr if args.lr is None else args.lr
+  exp_name = args.experiment_name or f"{args.opt}-lr{effective_muon_lr if args.opt == 'muon' else aux_lr}"
   rank = get_rank()
   init_wandb(project="adam_to_muon", name=exp_name, config=vars(args), enabled=args.wandb, rank=rank)
 
@@ -346,7 +366,14 @@ def main() -> None:
   torch.nn.Module.to(model, device=device)
   if args.compile:
     model = torch.compile(model)  # type: ignore[assignment]
-  optimizers = build_optimizers(model, args.opt, args.lr, effective_muon_lr, args.weight_decay)
+  optimizers = build_optimizers(
+    model,
+    args.opt,
+    aux_lr,
+    effective_muon_lr,
+    args.weight_decay,
+    aux_lr=args.aux_lr if args.opt == "adamw" else None,
+  )
 
   # Configure checkpoint directory, async bucket uploader, and optional resume.
   save_base = args.save_dir.rstrip("/")

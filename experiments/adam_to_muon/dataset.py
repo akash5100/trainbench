@@ -16,9 +16,14 @@ from transformers import AutoTokenizer
 # ━━━━━━━━ Constants ━━━━━━━━
 
 MODEL_ID = "EleutherAI/pythia-160m"
-# StackMathQA 20M CPT target: https://arxiv.org/pdf/2611.03633 (Fig. 1 & Sec. C.2)
-TARGET_DATASET_ID = "math-ai/StackMathQA"
-TARGET_SUBSET = "stackmathqa1600k"
+# Dataset presets for Stage 1/2 CPT: https://arxiv.org/pdf/2611.03633 (Sec. C.2 & D.3 Fig. 15)
+DATASET_PRESETS: dict[str, tuple[str, str | None]] = {
+  "finemath": ("HuggingFaceTB/finemath", "finemath-4plus"),
+  "stackmathqa": ("math-ai/StackMathQA", "stackmathqa1600k"),
+  "gsm8k": ("openai/gsm8k", "main"),
+}
+DEFAULT_DATASET = "gsm8k"
+TARGET_DATASET_ID, TARGET_SUBSET = DATASET_PRESETS[DEFAULT_DATASET]
 RETAIN_DATASET_ID = "monology/pile-uncopyrighted"
 
 DEFAULT_TRAIN_TOKENS = 20_000_000  # 20M
@@ -62,7 +67,12 @@ def _iter_token_batches(
     text_batch.clear()
 
   for row in doc_stream:
-    text = f"Question:\n{row['Q']}\n\nAnswer:\n{row['A']}" if "Q" in row and "A" in row else str(row["text"])
+    if "Q" in row and "A" in row:
+      text = f"Question:\n{row['Q']}\n\nAnswer:\n{row['A']}"
+    elif "question" in row and "answer" in row:
+      text = f"Question:\n{row['question']}\n\nAnswer:\n{row['answer']}"
+    else:
+      text = str(row["text"])
     if not text:
       continue
     text_batch.append(text)
@@ -109,11 +119,14 @@ def ensure_datasets(
   train_tokens: int = DEFAULT_TRAIN_TOKENS,
   val_tokens: int = DEFAULT_VAL_TOKENS,
   model_id: str = MODEL_ID,
+  dataset: str | None = None,
   target_dataset_id: str = TARGET_DATASET_ID,
   target_subset: str | None = TARGET_SUBSET,
   retain_dataset_id: str = RETAIN_DATASET_ID,
 ) -> dict[str, Path]:
   """Prepares fixed target val/train and retain val uint16 shards if missing."""
+  if dataset is not None:
+    target_dataset_id, target_subset = DATASET_PRESETS[dataset]
   out_dir = Path(data_dir)
   out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -132,7 +145,7 @@ def ensure_datasets(
     meta = json.loads(paths["meta"].read_text())
     if (
       meta["train_tokens"] == train_tokens
-      and meta["val_tokens"] == val_tokens
+      and (meta["val_tokens"] == val_tokens or target_dataset_id == "openai/gsm8k")
       and meta["model_id"] == model_id
       and meta["target_dataset"] == target_spec
       and meta["retain_dataset"] == retain_dataset_id
@@ -141,14 +154,41 @@ def ensure_datasets(
 
   tokenizer, eos_id = get_tokenizer(model_id)
 
-  # Stream target dataset once: take val first, then strictly disjoint train docs immediately after.
-  target_stream = iter(load_dataset(target_dataset_id, name=target_subset, split="train", streaming=True))
-  target_val_toks, target_val_docs = _iter_token_batches(target_stream, tokenizer, eos_id, val_tokens)
-  _write_shard(paths["target_val"], target_val_toks)
+  if target_dataset_id == "openai/gsm8k":
+    # GSM8K: official test split -> val; deterministically shuffled train epochs -> train_tokens.
+    test_ds = load_dataset(target_dataset_id, name=target_subset, split="test")
+    test_texts = [f"Question:\n{row['question']}\n\nAnswer:\n{row['answer']}" for row in test_ds]
+    val_flat = [tok for ids in tokenizer(test_texts, add_special_tokens=False)["input_ids"] for tok in (*ids, eos_id)]
+    target_val_toks = np.asarray(val_flat, dtype=np.uint16)
+    target_val_docs = len(test_texts)
+    _write_shard(paths["target_val"], target_val_toks)
 
-  target_train_toks, target_train_docs = _iter_token_batches(target_stream, tokenizer, eos_id, train_tokens)
-  _write_shard(paths["target_train"], target_train_toks)
-  del target_stream
+    train_ds = load_dataset(target_dataset_id, name=target_subset, split="train")
+    train_texts = [f"Question:\n{row['question']}\n\nAnswer:\n{row['answer']}" for row in train_ds]
+    train_encoded = [np.asarray([*ids, eos_id], dtype=np.uint16) for ids in tokenizer(train_texts, add_special_tokens=False)["input_ids"]]
+    chunks: list[np.ndarray] = []
+    total_toks = 0
+    epoch = 0
+    while total_toks < train_tokens:
+      order = np.random.default_rng(42 + epoch).permutation(len(train_encoded))
+      for idx in order:
+        chunks.append(train_encoded[int(idx)])
+        total_toks += len(train_encoded[int(idx)])
+        if total_toks >= train_tokens:
+          break
+      epoch += 1
+    target_train_toks = np.concatenate(chunks)[:train_tokens]
+    target_train_docs = len(train_texts) * epoch
+    _write_shard(paths["target_train"], target_train_toks)
+  else:
+    # Stream target dataset once: take val first, then strictly disjoint train docs immediately after.
+    target_stream = iter(load_dataset(target_dataset_id, name=target_subset, split="train", streaming=True))
+    target_val_toks, target_val_docs = _iter_token_batches(target_stream, tokenizer, eos_id, val_tokens)
+    _write_shard(paths["target_val"], target_val_toks)
+
+    target_train_toks, target_train_docs = _iter_token_batches(target_stream, tokenizer, eos_id, train_tokens)
+    _write_shard(paths["target_train"], target_train_toks)
+    del target_stream
 
   # Stream retention dataset for held-out pretraining retention loss.
   retain_stream = iter(load_dataset(retain_dataset_id, split="train", streaming=True))
@@ -161,8 +201,8 @@ def ensure_datasets(
     "dtype": "uint16",
     "target_dataset": target_spec,
     "retain_dataset": retain_dataset_id,
-    "train_tokens": train_tokens,
-    "val_tokens": val_tokens,
+    "train_tokens": int(len(target_train_toks)),
+    "val_tokens": int(len(target_val_toks)),
     "docs": {
       "target_val": target_val_docs,
       "target_train": target_train_docs,
@@ -180,6 +220,7 @@ def main() -> None:
   """CLI entrypoint for standalone one-time shard preparation."""
   parser = argparse.ArgumentParser(description="Prepare fixed uint16 token shards for adam_to_muon.")
   parser.add_argument("--data-dir", type=str, default="data/adam_to_muon")
+  parser.add_argument("--dataset", type=str, default=DEFAULT_DATASET, choices=list(DATASET_PRESETS))
   parser.add_argument("--train-tokens", type=int, default=DEFAULT_TRAIN_TOKENS)
   parser.add_argument("--val-tokens", type=int, default=DEFAULT_VAL_TOKENS)
   parser.add_argument("--model-id", type=str, default=MODEL_ID)
@@ -190,6 +231,7 @@ def main() -> None:
     train_tokens=args.train_tokens,
     val_tokens=args.val_tokens,
     model_id=args.model_id,
+    dataset=args.dataset,
   )
   print(f"Shards ready in {args.data_dir}:")
   for name, path in paths.items():

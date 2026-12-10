@@ -29,7 +29,7 @@ DEFAULT_RUNS = (
   "muon-stackmathqa-20m-3e-5",
 )
 MODULE_FAMILIES = ("query_key_value", "dense", "dense_h_to_4h", "dense_4h_to_h")
-SURGICAL_ARMS = ("Step 0", "Full Muon", "Embed/1D Only", "Hidden Full", "Hidden Top-50%", "Hidden Bot-50%")
+SURGICAL_ARMS = ("Step 0", "Full", "Embed/1D Only", "Hidden Full", "Hidden Top-50%", "Hidden Bot-50%")
 
 
 # ━━━━━━━━ SVD Basis & Measure A ━━━━━━━━
@@ -150,7 +150,9 @@ def run_surgical_eval(
   payload = torch.load(ckpt_path, map_location="cpu", weights_only=False)
   ft_state: dict[str, torch.Tensor] = payload["model"]
 
-  ft_loader = DataLoader(data_dir / "StackMathQA_val.bin", batch_size=batch_size, seq_len=seq_len, shuffle=False)
+  meta = json.loads((data_dir / "meta.json").read_text())
+  target_slug = str(meta["target_dataset"]).split("/")[1]
+  ft_loader = DataLoader(data_dir / f"{target_slug}_val.bin", batch_size=batch_size, seq_len=seq_len, shuffle=False)
   pt_loader = DataLoader(data_dir / "pile-uncopyrighted_val.bin", batch_size=batch_size, seq_len=seq_len, shuffle=False)
 
   model = build_pythia(model_id=MODEL_ID, pretrained=False)
@@ -163,7 +165,7 @@ def run_surgical_eval(
       is_hidden = classify_param(name, w0) == "2d_hidden"
       if arm == "Step 0":
         patched[name] = w0
-      elif arm == "Full Muon":
+      elif arm == "Full":
         patched[name] = ft_state[name]
       elif arm == "Embed/1D Only":
         patched[name] = w0 if is_hidden else ft_state[name]
@@ -274,7 +276,7 @@ def save_analysis_plot(
   ax2.legend(fontsize=8.2, loc="upper left")
 
   # Panel (c): Measure B Surgical Eval (Delta pt_loss above Step 0)
-  plot_arms = ("Full Muon", "Embed/1D Only", "Hidden Full", "Hidden Top-50%", "Hidden Bot-50%")
+  plot_arms = ("Full", "Embed/1D Only", "Hidden Full", "Hidden Top-50%", "Hidden Bot-50%")
   x3 = np.arange(len(plot_arms))
   w3 = 0.34
   run_1e5 = dict(surgical)["muon-stackmathqa-20m-1e-5"]
@@ -352,7 +354,7 @@ def main() -> None:
     parts = " | ".join(f"{f}={fam_stats[f][0]:5.2f}% ({fam_stats[f][1]:6.1f})" for f in MODULE_FAMILIES)
     print(f"  {run:28s} | {parts}")
 
-  surgical_runs = [r for r in args.runs if r.startswith("muon-")]
+  surgical_runs = list(args.runs)
   surgical_results: list[tuple[str, dict[str, tuple[float, float]]]] = []
   print("\nMeasure B (Zero-Retraining Surgical Eval):")
   for run in surgical_runs:
