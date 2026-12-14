@@ -8,6 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
+from typing import cast
 
 import torch
 import torch.nn.functional as F
@@ -39,6 +40,7 @@ from .dataloader import DataLoader
 from .dataset import DATASET_PRESETS, DEFAULT_DATASET, DEFAULT_TRAIN_TOKENS, DEFAULT_VAL_TOKENS, ensure_datasets, get_tokenizer
 from .evals import evaluate_loss, run_benchmarks
 from .model import MODEL_ID, build_pythia, split_muon_params
+from .subspace_muon import SubspaceMode, SubspaceMuon
 
 
 # ━━━━━━━━ CLI Configuration ━━━━━━━━
@@ -66,6 +68,20 @@ def parse_args() -> argparse.Namespace:
   parser.add_argument("--lr", type=float, default=None, help="Peak LR for AdamW / aux 1D+embed (defaults to 1e-5 or 0.25*muon_lr)")
   parser.add_argument("--muon-lr", type=float, default=None, help="Peak LR for Muon 2D params (defaults to --lr or 1e-5)")
   parser.add_argument("--aux-lr", type=float, default=None, help="Optional separate LR for embed/head/1D params when --opt adamw")
+  parser.add_argument(
+    "--subspace-mode",
+    type=str,
+    default="none",
+    choices=["none", "top", "bottom", "random_svd", "random_haar"],
+    help="Optional frozen W0 subspace constraint for Muon 2D params (Stage 2)",
+  )
+  parser.add_argument(
+    "--subspace-fraction",
+    type=float,
+    default=0.5,
+    help="Active singular-direction fraction in (0, 1) for SubspaceMuon (Stage 2)",
+  )
+  parser.add_argument("--subspace-seed", type=int, default=42, help="Seed for random_svd / random_haar subspace basis")
   parser.add_argument("--eta-min", type=float, default=0.1, help="Min LR ratio to peak LR (0.1 -> 1e-6)")
   parser.add_argument("--weight-decay", type=float, default=0.0)  # 0.0 so decoupled WD does not shrink frozen W_0 subspace
   parser.add_argument("--clip-grad", type=float, default=1.0)
@@ -127,6 +143,9 @@ def build_optimizers(
   muon_lr: float,
   weight_decay: float,
   aux_lr: float | None = None,
+  subspace_mode: str = "none",
+  subspace_fraction: float = 0.5,
+  subspace_seed: int = 42,
 ) -> list[tuple[torch.optim.Optimizer, float]]:
   """Builds optimizer(s) paired with their peak learning rates."""
   if opt_name == "adamw":
@@ -139,8 +158,20 @@ def build_optimizers(
     return [(AdamW(model.parameters(), lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), lr)]
 
   muon_params, adamw_params = split_muon_params(model)
+  hidden_opt: torch.optim.Optimizer
+  if subspace_mode != "none":
+    hidden_opt = SubspaceMuon(
+      muon_params,
+      lr=muon_lr,
+      weight_decay=weight_decay,
+      mode=cast(SubspaceMode, subspace_mode),
+      fraction=subspace_fraction,
+      seed=subspace_seed,
+    )
+  else:
+    hidden_opt = Muon(muon_params, lr=muon_lr, weight_decay=weight_decay)
   return [
-    (Muon(muon_params, lr=muon_lr, weight_decay=weight_decay), muon_lr),
+    (hidden_opt, muon_lr),
     (AdamW(adamw_params, lr=lr, betas=(0.9, 0.95), eps=1e-8, weight_decay=weight_decay), lr),
   ]
 
@@ -160,8 +191,10 @@ def save_checkpoint(
   tmp_path = save_dir / f"ckpt_{step:06d}.pt.tmp"
   final_path = save_dir / f"ckpt_{step:06d}.pt"
   raw_model = model._orig_mod if hasattr(model, "_orig_mod") else model
-  opt_states = [opt.state_dict() for opt, _ in optimizers]
-  torch.save({"step": step, "model": raw_model.state_dict(), "optimizers": opt_states, "args": vars(args)}, tmp_path)
+  payload: dict[str, object] = {"step": step, "model": raw_model.state_dict(), "args": vars(args)}
+  if args.save_interval > 0:
+    payload["optimizers"] = [opt.state_dict() for opt, _ in optimizers]
+  torch.save(payload, tmp_path)
   tmp_path.replace(final_path)
   print_rank0(f"  saved checkpoint: {final_path}")
   # Queue non-blocking upload to the configured remote bucket URI.
@@ -357,7 +390,8 @@ def main() -> None:
   else:
     effective_muon_lr = (1e-5 if args.lr is None else args.lr) if args.muon_lr is None else args.muon_lr
     aux_lr = 0.25 * effective_muon_lr if args.lr is None else args.lr
-  exp_name = args.experiment_name or f"{args.opt}-lr{effective_muon_lr if args.opt == 'muon' else aux_lr}"
+  default_prefix = f"{args.opt}_{args.subspace_mode}" if args.opt == "muon" and args.subspace_mode != "none" else args.opt
+  exp_name = args.experiment_name or f"{default_prefix}-lr{effective_muon_lr if args.opt == 'muon' else aux_lr}"
   rank = get_rank()
   init_wandb(project="adam_to_muon", name=exp_name, config=vars(args), enabled=args.wandb, rank=rank)
 
@@ -373,6 +407,9 @@ def main() -> None:
     effective_muon_lr,
     args.weight_decay,
     aux_lr=args.aux_lr if args.opt == "adamw" else None,
+    subspace_mode=args.subspace_mode,
+    subspace_fraction=args.subspace_fraction,
+    subspace_seed=args.subspace_seed,
   )
 
   # Configure checkpoint directory, async bucket uploader, and optional resume.

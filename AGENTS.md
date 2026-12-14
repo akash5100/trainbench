@@ -123,6 +123,7 @@ Treat your context as the place for the user’s goal, decisions, and synthesis.
 - **Strict Contract Purity (Fail Fast)**: Read fields strictly from canonical schema locations. NEVER write speculative `.get()` or `getattr()` fallback chains (`obj.get("x") or obj.get("y")`).
 - **Import Rules**:
   - Absolute imports only for external/cross-module imports (`from trainbench.models...`).
+  - NEVER use `from experiments.<name>...` because `experiments/` is not an installed top-level package; inside an experiment directory, always use sibling relative imports (`from .sibling import XYZ`).
   - NEVER use parent relative imports (`from ..something import XYZ`).
   - Relative imports (`from .sibling import XYZ`) are ONLY permitted for siblings within the exact same directory.
 - **Lazy Module Imports**:

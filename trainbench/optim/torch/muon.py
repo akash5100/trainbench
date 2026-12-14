@@ -32,7 +32,7 @@ def newtonschulz5(
   if transposed:
     X = X.T
 
-  X = X / (X.norm() + eps)
+  X = X / (X.norm() + eps)  # normalization
   for _ in range(steps):
     A = X @ X.T
     B = b * A + c * (A @ A)
@@ -104,8 +104,10 @@ class Muon(torch.optim.Optimizer):
         if len(state) == 0:
           state["buf"] = torch.zeros_like(p)
 
+        # EMA Momentum
         buf: torch.Tensor = state["buf"]
         buf.lerp_(g, 1.0 - mu)
+        # Nesterov lookahead
         m = g.lerp(buf, mu) if nesterov else buf
         o = newtonschulz5(m, steps=ns_steps)
 

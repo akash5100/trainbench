@@ -1,0 +1,57 @@
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 1961.16it/s]
+Sync plan: hf://buckets/akzsh/trainbench/adam_to_muon/checkpoints/muon_bot50_7e-5 -> .cache/buckets/akzsh/trainbench/adam_to_muon/checkpoints/muon_bot50_7e-5
+  Uploads: 0
+  Downloads: 0
+  Deletes: 0
+  Skips: 0
+Nothing to sync.
+args={'data_dir': 'hf://buckets/akzsh/trainbench/adam_to_muon/data/gsm8k', 'dataset': 'gsm8k', 'global_batch_size': 65536, 'batch_size': 16, 'seq_len': 1024, 'train_tokens': 20000000, 'val_tokens': 1000000, 'model_id': 'EleutherAI/pythia-160m', 'opt': 'muon', 'lr': 1.75e-05, 'muon_lr': 7e-05, 'aux_lr': None, 'subspace_mode': 'bottom', 'subspace_seed': 42, 'eta_min': 0.1, 'weight_decay': 0.0, 'clip_grad': 1.0, 'no_amp': False, 'compile': True, 'epochs': 1, 'warmup_steps': 20, 'schedule': 'cosine', 'decay_fraction': 0.1, 'val_interval': 50, 'val_steps': 20, 'skip_step_0': True, 'bench_max_examples': 0, 'save_dir': 'hf://buckets/akzsh/trainbench/adam_to_muon/checkpoints', 'save_interval': 0, 'resume': '', 'reset': False, 'seed': 42, 'wandb': True, 'experiment_name': 'muon_bot50_7e-5'}
+device=cuda dtype=torch.bfloat16 opt=muon steps=305 start_step=0 grad_accum=4
+Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 861.30it/s]
+/usr/local/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+step    0 | loss 3.2790 | ppl 26.55 | lr 3.50e-06 | gnorm 152.56 | dt 31440ms | 2,084 tok/s
+step   10 | loss 3.0636 | ppl 21.40 | lr 3.85e-05 | gnorm 183.83 | dt 572ms | 114,618 tok/s
+step   20 | loss 2.6789 | ppl 14.57 | lr 7.00e-05 | gnorm 130.13 | dt 574ms | 114,096 tok/s
+step   30 | loss 2.5068 | ppl 12.27 | lr 6.98e-05 | gnorm 163.27 | dt 571ms | 114,769 tok/s
+step   40 | loss 2.4369 | ppl 11.44 | lr 6.92e-05 | gnorm 163.24 | dt 570ms | 114,924 tok/s
+step   50 | ft_loss 2.3843 (ppl 10.85) | pt_loss 3.2635 (ppl 26.14)
+step   50 | loss 2.3411 | ppl 10.39 | lr 6.83e-05 | gnorm 139.12 | dt 573ms | 114,290 tok/s
+step   60 | loss 2.3175 | ppl 10.15 | lr 6.70e-05 | gnorm 153.51 | dt 568ms | 115,320 tok/s
+step   70 | loss 2.2358 | ppl 9.35 | lr 6.53e-05 | gnorm 111.43 | dt 571ms | 114,723 tok/s
+step   80 | loss 2.1968 | ppl 9.00 | lr 6.34e-05 | gnorm 110.39 | dt 573ms | 114,316 tok/s
+step   90 | loss 2.1688 | ppl 8.75 | lr 6.11e-05 | gnorm 111.35 | dt 571ms | 114,696 tok/s
+step  100 | ft_loss 2.2566 (ppl 9.55) | pt_loss 3.3967 (ppl 29.87)
+step  100 | loss 2.1690 | ppl 8.75 | lr 5.85e-05 | gnorm 107.35 | dt 572ms | 114,668 tok/s
+step  110 | loss 2.1769 | ppl 8.82 | lr 5.57e-05 | gnorm 94.85 | dt 573ms | 114,339 tok/s
+step  120 | loss 2.1906 | ppl 8.94 | lr 5.27e-05 | gnorm 94.56 | dt 573ms | 114,340 tok/s
+step  130 | loss 2.1940 | ppl 8.97 | lr 4.95e-05 | gnorm 95.03 | dt 572ms | 114,495 tok/s
+step  140 | loss 2.1591 | ppl 8.66 | lr 4.62e-05 | gnorm 83.36 | dt 573ms | 114,414 tok/s
+step  150 | ft_loss 2.2237 (ppl 9.24) | pt_loss 3.5259 (ppl 33.99)
+step  150 | loss 2.1715 | ppl 8.77 | lr 4.28e-05 | gnorm 83.80 | dt 572ms | 114,663 tok/s
+step  160 | loss 2.1260 | ppl 8.38 | lr 3.94e-05 | gnorm 66.19 | dt 575ms | 113,995 tok/s
+step  170 | loss 2.1018 | ppl 8.18 | lr 3.59e-05 | gnorm 64.93 | dt 572ms | 114,506 tok/s
+step  180 | loss 2.1114 | ppl 8.26 | lr 3.25e-05 | gnorm 62.97 | dt 570ms | 114,877 tok/s
+step  190 | loss 2.0855 | ppl 8.05 | lr 2.91e-05 | gnorm 64.24 | dt 574ms | 114,272 tok/s
+step  200 | ft_loss 2.1742 (ppl 8.79) | pt_loss 3.6215 (ppl 37.39)
+step  200 | loss 2.0792 | ppl 8.00 | lr 2.58e-05 | gnorm 72.39 | dt 573ms | 114,308 tok/s
+step  210 | loss 2.0671 | ppl 7.90 | lr 2.28e-05 | gnorm 71.72 | dt 578ms | 113,363 tok/s
+step  220 | loss 2.0598 | ppl 7.84 | lr 1.98e-05 | gnorm 67.75 | dt 579ms | 113,261 tok/s
+step  230 | loss 2.0269 | ppl 7.59 | lr 1.72e-05 | gnorm 89.48 | dt 572ms | 114,504 tok/s
+step  240 | loss 2.0265 | ppl 7.59 | lr 1.47e-05 | gnorm 79.55 | dt 573ms | 114,283 tok/s
+step  250 | ft_loss 2.1269 (ppl 8.39) | pt_loss 3.6376 (ppl 38.00)
+step  250 | loss 2.0533 | ppl 7.79 | lr 1.26e-05 | gnorm 56.76 | dt 575ms | 113,983 tok/s
+step  260 | loss 2.0264 | ppl 7.59 | lr 1.08e-05 | gnorm 59.18 | dt 574ms | 114,203 tok/s
+step  270 | loss 2.0155 | ppl 7.50 | lr 9.32e-06 | gnorm 55.99 | dt 573ms | 114,473 tok/s
+step  280 | loss 2.0073 | ppl 7.44 | lr 8.19e-06 | gnorm 50.57 | dt 571ms | 114,677 tok/s
+step  290 | loss 1.9879 | ppl 7.30 | lr 7.43e-06 | gnorm 58.19 | dt 571ms | 114,704 tok/s
+step  300 | ft_loss 2.1016 (ppl 8.18) | pt_loss 3.6409 (ppl 38.13)
+step  300 | loss 2.0012 | ppl 7.40 | lr 7.05e-06 | gnorm 55.80 | dt 581ms | 112,823 tok/s
+step  304 | loss 1.9887 | ppl 7.31 | lr 7.00e-06 | gnorm 57.91 | dt 571ms | 114,681 tok/s
+  saved checkpoint: .cache/buckets/akzsh/trainbench/adam_to_muon/checkpoints/muon_bot50_7e-5/ckpt_000305.pt
+Processing Files (1 / 1)      : 100%|██████████| 1.66GB / 1.66GB, 93.1MB/s
+New Data Upload               : 100%|██████████| 1.61GB / 1.61GB, 90.3MB/s
+Validating                    : ██████████| 100%            66GB
+step  305 | ft_loss 2.1007 (ppl 8.17) | pt_loss 3.6411 (ppl 38.13)
+  ...bot50_7e-5/ckpt_000305.pt: 100%|██████████| 1.66GB / 1.66GB
+step  305 | lambada_acc 0.3297 | sciq_acc 0.6200 | sciq_acc_norm 0.5830 | piqa_acc 0.6159 | piqa_acc_norm 0.6061 | arc_easy_acc 0.3632 | arc_easy_acc_norm 0.3279

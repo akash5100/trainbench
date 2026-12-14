@@ -35,3 +35,6 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["trainbench*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
