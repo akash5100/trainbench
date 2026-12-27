@@ -72,7 +72,7 @@ def parse_args() -> argparse.Namespace:
     "--subspace-mode",
     type=str,
     default="none",
-    choices=["none", "top", "bottom", "random_svd", "random_haar"],
+    choices=["none", "top", "bottom", "random_svd"],
     help="Optional frozen W0 subspace constraint for Muon 2D params (Stage 2)",
   )
   parser.add_argument(
@@ -81,7 +81,7 @@ def parse_args() -> argparse.Namespace:
     default=0.5,
     help="Active singular-direction fraction in (0, 1) for SubspaceMuon (Stage 2)",
   )
-  parser.add_argument("--subspace-seed", type=int, default=42, help="Seed for random_svd / random_haar subspace basis")
+  parser.add_argument("--subspace-seed", type=int, default=42, help="Seed for random_svd subspace basis")
   parser.add_argument("--eta-min", type=float, default=0.1, help="Min LR ratio to peak LR (0.1 -> 1e-6)")
   parser.add_argument("--weight-decay", type=float, default=0.0)  # 0.0 so decoupled WD does not shrink frozen W_0 subspace
   parser.add_argument("--clip-grad", type=float, default=1.0)

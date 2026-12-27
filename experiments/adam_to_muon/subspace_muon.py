@@ -12,8 +12,8 @@ from trainbench.optim.torch.muon import DEFAULT_NS_STEPS, newtonschulz5
 
 # ━━━━━━━━ Subspace Basis Construction ━━━━━━━━
 
-SubspaceMode = Literal["top", "bottom", "random_svd", "random_haar"]
-VALID_MODES: tuple[SubspaceMode, ...] = ("top", "bottom", "random_svd", "random_haar")
+SubspaceMode = Literal["top", "bottom", "random_svd"]
+VALID_MODES: tuple[SubspaceMode, ...] = ("top", "bottom", "random_svd")
 
 
 # ━━━━━━━━  precompute frozen W0 short-side basis Q ━━━━━━━━
@@ -44,14 +44,6 @@ def build_subspace_basis(
     raise ValueError(f"Computed rank k={k} out of bounds for short_dim={short_dim}")
 
   side: Literal["right", "left"] = "right" if rows >= cols else "left"
-
-  if mode == "random_haar":
-    g = torch.randn(short_dim, k, generator=generator, dtype=torch.float32)
-    q, r_mat = torch.linalg.qr(g, mode="reduced")
-    signs = torch.sign(torch.diag(r_mat))
-    signs[signs == 0] = 1.0
-    q = (q * signs).contiguous()
-    return q.to(device=w0.device, dtype=torch.float32), side
 
   u, _, vh = torch.linalg.svd(w0.detach().float(), full_matrices=False)
   if mode == "top":
