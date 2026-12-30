@@ -106,7 +106,7 @@ class Muon(torch.optim.Optimizer):
 
         # EMA Momentum
         buf: torch.Tensor = state["buf"]
-        buf.lerp_(g, 1.0 - mu)
+        buf.lerp_(g, 1.0 - mu)  # buf = mu * buf + (1 - mu) * g (EMA of grads) [blend old buf toward g]
         # Nesterov lookahead
         m = g.lerp(buf, mu) if nesterov else buf
         o = newtonschulz5(m, steps=ns_steps)
